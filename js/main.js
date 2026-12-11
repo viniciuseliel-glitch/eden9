@@ -7,6 +7,7 @@ import { createRenderer } from './render/index.js';
 import { audio } from './audio.js';
 import { UI } from './ui.js';
 import { VERSION } from './version.js';
+import { createMinimapa } from './minimapa.js';
 
 const q = new URLSearchParams(location.search);
 const DEBUG = q.has('debug');
@@ -95,6 +96,7 @@ function comecar(sess) {
   const p = sess.me();
   G.me.x = p.x; G.me.z = p.z;
   if (!G.R) G.R = createRenderer($('cena'), sess.world, { quality: qualidadeInicial() });
+  G.mini = createMinimapa($('minimapa'), sess.world); G.miniT = 0;
   G.ui = new UI(G, { sim, act, audio, setMode, startBuild, onQuality: (qq) => { G.R.setQuality(qq); localStorage.setItem('eden9-qualidade', qq); }, sair });
   sess.onLog((e) => G.ui.log(e));
   sess.onStatus((st) => G.ui.netStatus(st));
@@ -139,6 +141,7 @@ function setMode(m) {
   if (m !== 'cable') G.cableFrom = null;
   if (m !== 'cut') G.cutCable = null;
   const fio = m === 'cable' || m === 'cut';
+  document.body.classList.toggle('modo-fio', fio);
   $('btn-cabo').classList.toggle('ativo', fio);
   $('barra-cabo').classList.toggle('oculto', !fio);
   $('cabo-ligar').classList.toggle('ativo', m === 'cable');
@@ -613,6 +616,8 @@ function laco(t) {
   }, dt);
   G.ui.quadro(dt, recursoProximo());
   atualizaSeta(dt);
+  G.miniT -= dt;
+  if (G.mini && G.miniT <= 0) { G.miniT = 0.15; G.mini.draw(s, G.me, G.cam.yaw, G.others, alvoAtual, G.sess.myId); }
   // áudio
   const p = G.sess.me();
   if (p) {

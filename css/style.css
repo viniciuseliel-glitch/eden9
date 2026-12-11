@@ -178,3 +178,11 @@ body.toque #joystick { display: block; }
 #novidades summary { cursor: pointer; color: #ffe6a8; }
 #novidades ul { margin: 6px 0 2px; padding-left: 18px; }
 #novidades li { margin: 3px 0; opacity: 0.9; }
+
+/* minimapa */
+#minimapa { position: absolute; right: calc(8px + var(--sa-r)); top: calc(108px + var(--sa-t)); width: 150px; height: 150px; border-radius: 50%;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5); cursor: pointer; z-index: 2; }
+@media (max-width: 600px) {
+  #minimapa { width: 96px; height: 96px; top: calc(112px + var(--sa-t)); }
+  body.modo-fio #minimapa { display: none; }
+}
