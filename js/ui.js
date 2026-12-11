@@ -129,6 +129,7 @@ export class UI {
     this.contexto(recurso);
     // rótulos dos outros jogadores e números flutuantes
     this.rotulosJogadores();
+    this.alertasMaquinas();
     for (const f of this.flutuantes) {
       const sc = this.G.R.toScreen(f.x, f.y, f.z);
       f.el.style.left = sc.x + 'px'; f.el.style.top = sc.y + 'px';
@@ -177,6 +178,47 @@ export class UI {
       b.addEventListener('pointerdown', on);
       b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
       box.append(b);
+    }
+  }
+
+  // ícone de aviso flutuando sobre máquinas perto com problema (sem energia, saída cheia, sem água...)
+  alertasMaquinas() {
+    const s = this.s, G = this.G, sim = this.sim;
+    const box = $('alertas');
+    if (!box) return;
+    const agora = performance.now();
+    if (!this.alertasT || agora - this.alertasT > 500) {
+      this.alertasT = agora;
+      const lista = [];
+      for (const b of Object.values(s.b)) {
+        const d = BUILDINGS[b.type];
+        if (!d || d.power === 0 && b.type !== 'bateria') continue;
+        const c = sim.bCenter(b), dist = Math.hypot(c.x - G.me.x, c.z - G.me.z);
+        if (dist > 26) continue;
+        const e = sim.estadoConstrucao(s, this.w, b);
+        if (e && (e.nv === 'erro' || e.nv === 'aviso')) lista.push({ id: b.id, c, e, dist });
+      }
+      lista.sort((a, b) => a.dist - b.dist);
+      this.alertasLista = lista.slice(0, 10);
+      const vistos = new Set();
+      this.alertasEl ||= new Map();
+      for (const a of this.alertasLista) {
+        vistos.add(a.id);
+        let el = this.alertasEl.get(a.id);
+        if (!el) {
+          el = document.createElement('button'); el.className = 'alerta-maq';
+          el.addEventListener('click', () => { this.G.selectedId = +el.dataset.id; this.abrirConstrucao(+el.dataset.id); });
+          box.append(el); this.alertasEl.set(a.id, el);
+        }
+        el.dataset.id = a.id; el.className = 'alerta-maq ' + a.e.nv; el.textContent = a.e.ic; el.title = a.e.txt;
+      }
+      for (const [id, el] of this.alertasEl) if (!vistos.has(id)) { el.remove(); this.alertasEl.delete(id); }
+    }
+    for (const a of this.alertasLista || []) {
+      const el = this.alertasEl.get(a.id); if (!el) continue;
+      const sc = G.R.toScreen(a.c.x, this.w.heightAt(a.c.x, a.c.z) + 2.4, a.c.z);
+      el.style.display = sc.visible ? '' : 'none';
+      el.style.left = sc.x + 'px'; el.style.top = sc.y + 'px';
     }
   }
 
@@ -417,10 +459,10 @@ export class UI {
       const n = sim.netStats(s, this.w, id);
       // sem geração nem bateria na rede = sem energia, mesmo que o prédio não esteja pedindo nada agora
       const sat = n && (n.gen > 0.01 || n.stored > 0.5) ? sim.satOf(s, this.w, id) : 0;
-      const usa = d.power < 0;
-      const estado = b.off ? '⏸ Desligada' : usa ? (sat > 0.99 ? '🟢 Energia ok' : sat > 0.01 ? `🟠 Energia ${Math.round(sat * 100)}%` : '🔴 Sem energia — ligue com um cabo') : (b.gen ? `⚡ Gerando ${fmt(b.gen)} kW` : '');
-      html += `<div>${estado}</div>`;
-      if (n && n.ids.length > 1) html += `<small style="opacity:.7">Rede: ${n.ids.length} construções · gera ${fmt(n.gen)} kW · usa ${fmt(n.dem)} kW${n.cap ? ` · baterias ${Math.round(n.stored)}/${n.cap} kJ` : ''}</small>`;
+      void sat;
+      const e = sim.estadoConstrucao(s, this.w, b);
+      if (e) html += `<div class="diag ${e.nv}"><span>${e.ic}</span>${escapar(e.txt)}</div>`;
+      if (n && n.ids.length > 1) html += `<small style="opacity:.7">Rede: ${n.ids.length} construções · gera ${fmt(n.gen)} kW · usa ${fmt(n.dem)} kW${n.cap ? ` · baterias ${Math.round(n.stored)}/${Math.round(n.cap)} kJ${b.type === 'bateria' ? '' : ` (${sim.tempoBateria(n)})`}` : ''}</small>`;
       if (b.type === 'bateria') html += `<div class="medidor"><i style="width:${(b.charge || 0) / (sim.batteryCap(s) * nivelMul(b)) * 100}%"></i></div>`;
       const cabos = s.cables.filter(c => c.a === id || c.b === id).length;
       html += `<div style="font-size:12px;opacity:.7">🔌 ${cabos} cabo(s)</div>`;

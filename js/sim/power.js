@@ -121,6 +121,49 @@ export function powerTick(s, world, dt) {
   }
 }
 
+// Sentido da energia em cada cabo (para o pulso do fio): +1 = de c.a para c.b, -1 = de c.b para c.a, 0 = parado.
+// Fontes: o que está gerando agora e baterias descarregando (rede em déficit). Consumidores: quem está pedindo
+// energia e baterias carregando. A energia sai das fontes pelo caminho mais curto; um ramo só tem fluxo se
+// leva a algum consumidor (fio que vai para um poste sem nada ou máquina parada fica sem pulso).
+export function fluxoCabos(s, world) {
+  const r = rt(s, world);
+  const out = new Array(s.cables.length).fill(0);
+  if (!r.nets) return out;
+  const viz = {};
+  s.cables.forEach((c, i) => { (viz[c.a] ||= []).push([c.b, i]); (viz[c.b] ||= []).push([c.a, i]); });
+  for (const net of r.nets) {
+    if (net.ids.length < 2) continue;
+    const deficit = net.gen < net.dem - 1e-6, sobra = net.gen > net.dem + 1e-6;
+    const fonte = (b) => !b.off && ((b.gen || 0) > 0.01 || (b.type === 'bateria' && deficit && (b.charge || 0) > 0.5));
+    const sumidouro = (b) => b.type === 'bateria' ? sobra && (b.charge || 0) < batteryCap(s) * nivelMul(b) - 0.5
+      : BUILDINGS[b.type].power < 0 && wantsPower(s, b, r) && (r.sat[b.id] || 0) > 0;
+    const dist = {}, fila = [];
+    for (const id of net.ids) { const b = s.b[id]; if (b && fonte(b)) { dist[id] = 0; fila.push(id); } }
+    if (!fila.length) continue;
+    for (let q = 0; q < fila.length; q++) {
+      const u = fila[q];
+      for (const [v] of viz[u] || []) if (dist[v] === undefined) { dist[v] = dist[u] + 1; fila.push(v); }
+    }
+    // de trás para frente: precisa[v] = v consome ou algum vizinho mais longe da fonte precisa
+    const precisa = {};
+    for (let q = fila.length - 1; q >= 0; q--) {
+      const v = fila[q], b = s.b[v];
+      let p = !!b && sumidouro(b) && dist[v] > 0;
+      for (const [w] of viz[v] || []) if (dist[w] === dist[v] + 1 && precisa[w]) p = true;
+      precisa[v] = p;
+    }
+    for (const id of net.ids) for (const [v, i] of viz[id] || []) {
+      const c = s.cables[i];
+      if (c.a !== id) continue; // cada cabo uma vez
+      const da = dist[c.a], db = dist[c.b];
+      if (da === undefined || db === undefined || da === db) continue;
+      if (da < db && precisa[c.b]) out[i] = 1;
+      else if (db < da && precisa[c.a]) out[i] = -1;
+    }
+  }
+  return out;
+}
+
 // energia que uma construção recebe agora (0..1)
 export function satOf(s, world, id) { return rt(s, world).sat[id] || 0; }
 export function netStats(s, world, id) {

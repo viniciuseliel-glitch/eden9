@@ -9,7 +9,7 @@ import { HOOKS } from './core.js';
 Object.assign(HOOKS, { criarBot, upgradeBot, adotarPet, upgradePet, removerHangar: removerBotsDoHangar });
 
 export * from './core.js';
-export { satOf, netStats, batteryCap, wantsPower, outCount } from './power.js';
+export { satOf, netStats, batteryCap, wantsPower, outCount, fluxoCabos } from './power.js';
 export { frontCells } from './factory.js';
 export { botSpeed, botCap, botRange, MAX_BOTS_HANGAR } from './bots.js';
 export { missionProgress, currentMission, gerarMeta } from './story.js';
@@ -35,3 +35,4 @@ export function step(s, world) {
   if (s.tick % 50 === 0) floraTick(s);
 }
 export { SIM_DT };
+export { estadoConstrucao, tempoBateria } from './estado.js';
