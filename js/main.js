@@ -276,6 +276,70 @@ async function coletar(cell) {
   return r;
 }
 
+// ------------------------------------------------------------------ seta-guia da missão
+// Aponta para o alvo mais próximo do objetivo atual (jazida do item, ruína não visitada, construção sem energia).
+let alvoT = 0, alvoAtual = null;
+function calcAlvoMissao() {
+  const s = G.sess.state, w = G.sess.world, m = sim.currentMission(s);
+  if (!m || !m.obj) return null;
+  const o = m.obj, px = G.me.x, pz = G.me.z, N = w.N;
+  if (o.tipo === 'coletar') {
+    const dep = Object.keys(DEPOSITS).find(k => DEPOSITS[k].item === o.item);
+    if (!dep) return null;
+    const want = +dep, cx = Math.floor(px), cz = Math.floor(pz);
+    for (let r = 0; r < 45; r++) {
+      let best = null, bd = 1e9;
+      for (let y = cz - r; y <= cz + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+        if (Math.max(Math.abs(x - cx), Math.abs(y - cz)) !== r || x < 0 || y < 0 || x >= N || y >= N) continue;
+        if (w.deposit[y * N + x] === want) { const d = Math.hypot(x + 0.5 - px, y + 0.5 - pz); if (d < bd) { bd = d; best = { x: x + 0.5, z: y + 0.5 }; } }
+      }
+      if (best) return { ...best, txt: DEPOSITS[dep].nome };
+    }
+    return null;
+  }
+  if (o.tipo === 'ruinas') {
+    let best = null, bd = 1e9;
+    for (const ru of w.ruins) {
+      if (s.stats.ruins.includes(ru.i)) continue;
+      const d = Math.hypot(ru.x - px, ru.z - pz);
+      if (d < bd) { bd = d; best = { x: ru.x, z: ru.z, txt: 'Ruína' }; }
+    }
+    return best;
+  }
+  if (o.tipo === 'energizado') {
+    const b = Object.values(s.b).find(b => b.type === o.id);
+    if (b) { const c = sim.bCenter(b); return { x: c.x, z: c.z, txt: 'Ligue com cabo' }; }
+  }
+  return null;
+}
+function atualizaSeta(dt) {
+  const el = $('seta');
+  alvoT -= dt;
+  if (alvoT <= 0) { alvoT = 0.5; alvoAtual = calcAlvoMissao(); }
+  const a = alvoAtual;
+  const longe = a && Math.hypot(a.x - G.me.x, a.z - G.me.z) > 5;
+  if (!a || !longe || G.mode === 'build' || !$('painel').classList.contains('oculto')) { el.classList.add('oculto'); return; }
+  const w = G.sess.world;
+  const p = G.R.toScreen(a.x, w.heightAt(a.x, a.z) + 1.6, a.z);
+  const W = innerWidth, H = innerHeight, mx = 46, top = 120, bot = 150;
+  const dentro = p.visible && p.x > mx && p.x < W - mx && p.y > top && p.y < H - bot;
+  const dist = Math.round(Math.hypot(a.x - G.me.x, a.z - G.me.z));
+  el.classList.remove('oculto');
+  el.classList.toggle('borda', !dentro);
+  $('seta-txt').textContent = `${a.txt} · ${dist} m`;
+  if (dentro) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; $('seta-ic').style.transform = 'rotate(180deg)'; return; }
+  // fora da tela: seta na borda, apontando para o alvo
+  // direção no chão relativa à câmera: "para frente" na tela = (-sin yaw, -cos yaw); direita = (cos yaw, -sin yaw)
+  const cx = W / 2, cy = H / 2, yaw = G.cam.yaw;
+  const gx = a.x - G.me.x, gz = a.z - G.me.z;
+  const dx = gx * Math.cos(yaw) - gz * Math.sin(yaw);
+  const dy = gx * Math.sin(yaw) + gz * Math.cos(yaw); // tela: y para baixo = para trás
+  const ang = Math.atan2(dy, dx);
+  const k = Math.min((W / 2 - mx) / Math.max(1e-3, Math.abs(Math.cos(ang))), (H / 2 - Math.max(top, bot)) / Math.max(1e-3, Math.abs(Math.sin(ang))));
+  el.style.left = (cx + Math.cos(ang) * k) + 'px'; el.style.top = (cy + Math.sin(ang) * k) + 'px';
+  $('seta-ic').style.transform = `rotate(${ang * 180 / Math.PI + 90}deg)`;
+}
+
 // animação de ação do meu jogador (vai para a cena e para a rede)
 function acaoAtual() { return G.acao && performance.now() < G.acaoAte ? G.acao : (G.gatherHold ? 'coletar' : null); }
 
@@ -531,6 +595,7 @@ function laco(t) {
     selectedId: G.selectedId, hoverCell: G.hoverCell, camYaw: G.cam.yaw, camDist: G.cam.dist,
   }, dt);
   G.ui.quadro(dt, recursoProximo());
+  atualizaSeta(dt);
   // áudio
   const p = G.sess.me();
   if (p) {
