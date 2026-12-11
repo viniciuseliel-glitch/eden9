@@ -112,6 +112,8 @@ async function act(a, { quiet = false } = {}) {
   if (!G.sess) return { ok: false };
   const r = await G.sess.act(a);
   if (!r.ok && !quiet && !r.quiet && r.msg) { G.ui.aviso(r.msg, 'erro'); audio.play('erro'); }
+  // pegar/guardar itens: o astronauta anda um pouco com uma caixa nos braços
+  if (r.ok && ((a.k === 'take' && Object.keys(r.got || {}).length) || a.k === 'put')) { G.acao = 'carregar'; G.acaoAte = performance.now() + 2200; }
   G.dirty = true;
   return r;
 }
