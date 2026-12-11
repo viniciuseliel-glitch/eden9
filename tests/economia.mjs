@@ -832,6 +832,7 @@ function jogar(seed) {
   }
   R.fim = s.time; R.mortes = p.mortes || 0; R.dia = sim.dayNumber(s);
   R.construcoes = Object.keys(s.b).length; R.drones = Object.keys(s.bots || {}).length; R.techs = s.techs.length;
+  R.kb = (JSON.stringify(s).length / 1024).toFixed(1);
   return R;
 }
 
@@ -858,6 +859,6 @@ console.log('\nsobrevivência (1ª vez que a barra zerou, min · tempo total zer
 for (const r of res) {
   const z = (k) => `${r.zero[k] == null ? 'nunca' : f1(r.zero[k]).trim()}${r.zeroT[k] ? ` (${r.zeroT[k]} s)` : ''}`;
   console.log(`  ${r.seed}: fome ${z('food')} · sede ${z('water')} · frio ${z('heat')} · sem ar ${z('o2')} · desmaios ${r.mortes} · 1ª noite: calor mín ${r.minNoite1.heat.toFixed(0)}, O₂ mín ${r.minNoite1.o2.toFixed(0)}`);
-  console.log(`         fim em ${f1(r.fim).trim()} min (dia ${r.dia}), ${r.construcoes} construções, ${r.drones} drones, ${r.techs} techs${r.travou ? ' · TRAVOU em ' + r.travou : ''}`);
+  console.log(`         fim em ${f1(r.fim).trim()} min (dia ${r.dia}), ${r.construcoes} construções, ${r.drones} drones, ${r.techs} techs, estado ${r.kb} KB${r.travou ? ' · TRAVOU em ' + r.travou : ''}`);
 }
 process.exit(res.some(r => r.travou) ? 1 : 0);
