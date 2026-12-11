@@ -352,7 +352,7 @@ export class UI {
       <label>Geral <input type="range" min="0" max="1" step="0.05" value="${v.master}" data-vol="master"></label><br>
       <label>Música <input type="range" min="0" max="1" step="0.05" value="${v.music}" data-vol="music"></label><br>
       <label>Efeitos <input type="range" min="0" max="1" step="0.05" value="${v.sfx}" data-vol="sfx"></label>`;
-    html += `<div class="sec">Controles</div><div style="font-size:13px;opacity:.85">PC: WASD anda · clique coleta/abre · F segura para coletar · Q/E ou botão direito giram · roda = zoom · B construir · C cabo · R gira · Esc cancela.<br>Celular: joystick anda · toque coleta/abre/anda · arraste gira · pinça = zoom.</div>`;
+    html += `<div class="sec">Controles</div><div style="font-size:13px;opacity:.85">PC: WASD anda · clique coleta/abre · F segura para coletar · Q/E ou botão direito giram · roda = zoom · B construir · C cabo · X corta fio · R gira · Esc cancela.<br>Celular: joystick anda · toque coleta/abre/anda · arraste gira · pinça = zoom · no 🔌 Cabo, ✂️ corta fios.</div>`;
     html += `<div class="botoes"><button data-sair="1">Sair para o menu</button></div>`;
     return ['Menu', html];
   }
