@@ -120,9 +120,45 @@ function setMode(m) {
   G.mode = m;
   if (m !== 'build') { G.build = null; $('colocar').classList.add('oculto'); }
   if (m !== 'cable') G.cableFrom = null;
-  $('btn-cabo').classList.toggle('ativo', m === 'cable');
-  if (m === 'cable') G.ui.aviso('Cabo: toque numa construção, depois em outra. Toque no vazio para cancelar.');
+  if (m !== 'cut') G.cutCable = null;
+  const fio = m === 'cable' || m === 'cut';
+  $('btn-cabo').classList.toggle('ativo', fio);
+  $('barra-cabo').classList.toggle('oculto', !fio);
+  $('cabo-ligar').classList.toggle('ativo', m === 'cable');
+  $('cabo-cortar').classList.toggle('ativo', m === 'cut');
+  $('cabo-dica').textContent = m === 'cut'
+    ? (isTouch ? 'Toque num fio para marcar, toque de novo para cortar.' : 'Clique num fio para cortar.')
+    : 'Toque numa construção, depois em outra.';
 }
+
+// fio mais perto de um ponto do chão (distância ao segmento entre os centros das construções)
+function caboPerto(pt, maxD = 1.3) {
+  if (!pt) return null;
+  const s = G.sess.state;
+  let best = null, bd = maxD;
+  for (const c of s.cables || []) {
+    const A = s.b[c.a], B = s.b[c.b];
+    if (!A || !B) continue;
+    const a = sim.bCenter(A), b = sim.bCenter(B);
+    const vx = b.x - a.x, vz = b.z - a.z, L2 = vx * vx + vz * vz || 1;
+    const t = Math.max(0, Math.min(1, ((pt.x - a.x) * vx + (pt.z - a.z) * vz) / L2));
+    const d = Math.hypot(pt.x - (a.x + vx * t), pt.z - (a.z + vz * t));
+    if (d < bd) { bd = d; best = { a: c.a, b: c.b }; }
+  }
+  return best;
+}
+async function cortarCabo(c) {
+  const r = await act({ k: 'uncable', a: c.a, b: c.b });
+  if (r.ok) {
+    const s = G.sess.state, A = s.b[c.a], B = s.b[c.b];
+    if (A && B) { const a = sim.bCenter(A), b = sim.bCenter(B); G.R.fx('faisca', (a.x + b.x) / 2, (a.z + b.z) / 2); }
+    audio.play('remover');
+    G.ui.aviso('Fio cortado. O cobre voltou para a mochila.');
+  }
+  G.cutCable = null;
+  return r;
+}
+G.cortarCabo = cortarCabo;
 
 function startBuild(type) {
   setMode('build');
@@ -191,6 +227,9 @@ async function confirmarColocar() {
 }
 $('col-ok').onclick = confirmarColocar;
 $('col-cancelar').onclick = () => setMode('normal');
+$('cabo-ligar').onclick = () => { audio.play('clique'); setMode('cable'); };
+$('cabo-cortar').onclick = () => { audio.play('clique'); setMode('cut'); };
+$('cabo-fechar').onclick = () => setMode('normal');
 $('col-girar').onclick = () => { if (G.build) { G.build.rot = (G.build.rot + 1) & 3; if (G.build.cells) G.build.cells = G.build.cells.map(c => [c[0], c[1], G.build.rot]); atualizaColocar(); } };
 
 // ------------------------------------------------------------------ o que há numa célula
@@ -252,6 +291,14 @@ async function tocarMundo(pt) {
     else { G.build.x = nx; G.build.y = ny; atualizaColocar(); }
     return;
   }
+  if (G.mode === 'cut') {
+    const c = caboPerto(pt);
+    if (!c) { if (G.cutCable) G.cutCable = null; else G.ui.aviso('Nenhum fio aqui. Toque em cima de um fio.'); return; }
+    const mesmo = G.cutCable && ((G.cutCable.a === c.a && G.cutCable.b === c.b) || (G.cutCable.a === c.b && G.cutCable.b === c.a));
+    if (isTouch && !mesmo) { G.cutCable = c; audio.play('clique'); return; }
+    await cortarCabo(c);
+    return;
+  }
   const t = alvoNaCelula(cx, cy);
   if (G.mode === 'cable') {
     if (!t || t.kind !== 'b' || !BUILDINGS[t.b.type].conn) { if (G.cableFrom) { G.cableFrom = null; G.ui.aviso('Cabo cancelado.'); } else if (!t) setMode('normal'); return; }
@@ -290,6 +337,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { setMode('normal'); G.ui.fecharPainel(true); }
   if (e.code === 'KeyB') G.ui.abrir('construir');
   if (e.code === 'KeyC') setMode(G.mode === 'cable' ? 'normal' : 'cable');
+  if (e.code === 'KeyX') setMode(G.mode === 'cut' ? 'normal' : 'cut');
   if (e.code === 'KeyI' || e.code === 'Tab') { e.preventDefault(); G.ui.abrir('inventario'); }
   if (e.code === 'KeyF' || e.code === 'Space') { G.gatherHold = true; e.preventDefault(); }
 });
@@ -315,6 +363,7 @@ cv.addEventListener('pointermove', (e) => {
   if (G.R && G.sess) {
     G.pointer = G.R.pick(e.clientX, e.clientY);
     if (G.pointer) G.hoverCell = [Math.floor(G.pointer.x), Math.floor(G.pointer.z)];
+    if (!isTouch && G.mode === 'cut') G.cutCable = caboPerto(G.pointer);
     // fantasma segue o mouse no PC
     if (!isTouch && G.build && G.pointer) {
       const d = BUILDINGS[G.build.type];
@@ -471,7 +520,7 @@ function laco(t) {
   const players = { ...G.others, [G.sess.myId]: { x: G.me.x, z: G.me.z, rot: G.me.rot, moving: G.me.moving } };
   const ghost = G.build ? { type: G.build.type, x: G.build.x, y: G.build.y, rot: G.build.rot, ok: !!G.build.ok, cells: G.build.cells } : null;
   G.R.update(s, {
-    myId: G.sess.myId, players, ghost, cableFrom: G.cableFrom, pointer: G.pointer,
+    myId: G.sess.myId, players, ghost, cableFrom: G.cableFrom, cutCable: G.cutCable, pointer: G.pointer,
     selectedId: G.selectedId, hoverCell: G.hoverCell, camYaw: G.cam.yaw, camDist: G.cam.dist,
   }, dt);
   G.ui.quadro(dt, recursoProximo());

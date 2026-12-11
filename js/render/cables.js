@@ -52,7 +52,7 @@ vT = ct; vE = iE; vLen = clen;
 #endif
 `;
 const FS_HEAD = /* glsl */`
-uniform float uTime; uniform float uDash;
+uniform float uTime; uniform float uDash; uniform vec3 uDashCol;
 varying float vT; varying float vE; varying float vLen;
 `;
 const FS_EMIT = /* glsl */`
@@ -60,7 +60,7 @@ const FS_EMIT = /* glsl */`
 float cs = vT * vLen;
 if ( uDash > 0.5 ) {
   if ( fract( cs * 2.2 - uTime * 2.0 ) > 0.55 ) discard;
-  totalEmissiveRadiance += vec3( 1.0, 0.85, 0.35 ) * 1.8;
+  totalEmissiveRadiance += uDashCol * 1.8;
 } else {
   float ph = fract( cs * 0.22 - uTime * 0.9 );
   float pulse = smoothstep( 0.0, 0.03, ph ) * smoothstep( 0.1, 0.03, ph );
@@ -68,17 +68,17 @@ if ( uDash > 0.5 ) {
 }
 `;
 
-function cableMaterial(dash) {
-  const m = new THREE.MeshStandardMaterial({ color: dash ? 0x553a10 : 0x17191d, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.4 });
-  const uDash = { value: dash ? 1 : 0 }, uRad = { value: dash ? 0.032 : 0.024 };
+function cableMaterial(dash, col = [1.0, 0.85, 0.35], rad = 0.032, base = 0x553a10) {
+  const m = new THREE.MeshStandardMaterial({ color: dash ? base : 0x17191d, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.4 });
+  const uDash = { value: dash ? 1 : 0 }, uRad = { value: dash ? rad : 0.024 }, uDashCol = { value: new THREE.Vector3(...col) };
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = U.uTime; sh.uniforms.uWind = U.uWind; sh.uniforms.uDash = uDash; sh.uniforms.uRad = uRad;
+    sh.uniforms.uTime = U.uTime; sh.uniforms.uWind = U.uWind; sh.uniforms.uDash = uDash; sh.uniforms.uRad = uRad; sh.uniforms.uDashCol = uDashCol;
     sh.vertexShader = VS_HEAD + sh.vertexShader
       .replace('#include <beginnormal_vertex>', VS_NORMAL)
       .replace('#include <begin_vertex>', 'vec3 transformed = cP;');
     sh.fragmentShader = FS_HEAD + sh.fragmentShader.replace('#include <emissivemap_fragment>', FS_EMIT);
   };
-  m.customProgramCacheKey = () => 'cable1';
+  m.customProgramCacheKey = () => 'cable2';
   return m;
 }
 
@@ -113,6 +113,17 @@ export function createCables(world, scene, buildings) {
   temp.frustumCulled = false; temp.visible = false;
   scene.add(temp);
 
+  // fio marcado para cortar (vermelho tracejado, um pouco mais grosso)
+  const cg = geo.clone();
+  const kA = new THREE.InstancedBufferAttribute(new Float32Array(3), 3), kB = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+  cg.setAttribute('iA', kA); cg.setAttribute('iB', kB);
+  cg.setAttribute('iE', new THREE.InstancedBufferAttribute(new Float32Array([1]), 1));
+  cg.setAttribute('iPh', new THREE.InstancedBufferAttribute(new Float32Array([0.5]), 1));
+  const cutM = cableMaterial(true, [0.9, 0.02, 0.01], 0.05, 0x8a0d08);
+  const cut = new THREE.InstancedMesh(cg, cutM, 1);
+  cut.frustumCulled = false; cut.visible = false;
+  scene.add(cut);
+
   let timer = 0, lastN = -1;
   function update(state, ctx, dt) {
     timer -= dt;
@@ -141,6 +152,13 @@ export function createCables(world, scene, buildings) {
       tB.setXYZ(0, ctx.pointer.x, world.heightAt(ctx.pointer.x, ctx.pointer.z) + 0.5, ctx.pointer.z);
       tA.needsUpdate = tB.needsUpdate = true;
     } else temp.visible = false;
+    const k = ctx.cutCable;
+    const KA = k ? buildings.connectorPos(k.a) : null, KB = k ? buildings.connectorPos(k.b) : null;
+    if (KA && KB) {
+      cut.visible = true;
+      kA.setXYZ(0, KA.x, KA.y + 0.01, KA.z); kB.setXYZ(0, KB.x, KB.y + 0.01, KB.z);
+      kA.needsUpdate = kB.needsUpdate = true;
+    } else cut.visible = false;
   }
   return { update };
 }

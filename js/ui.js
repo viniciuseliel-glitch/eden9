@@ -407,9 +407,20 @@ export class UI {
     const p = this.me;
     const aceitos = Object.keys(p.inv).filter(k => p.inv[k] > 0 && sim.accepts(s, b, k, true));
     if (aceitos.length) html += `<div class="sec">Colocar da mochila</div><div class="itens">${aceitos.map(k => `<div class="item" data-por="${k}">${bola(k)}<b>${p.inv[k]}</b>${nomeItem(k)}</div>`).join('')}</div>`;
+    // fios ligados
+    const meus = d.conn ? (s.cables || []).filter(c => c.a === b.id || c.b === b.id) : [];
+    if (meus.length) {
+      html += `<div class="sec">Fios ligados (${meus.length})</div><div class="fios">` + meus.map(c => {
+        const o = s.b[c.a === b.id ? c.b : c.a];
+        const on = o ? BUILDINGS[o.type] : null;
+        return `<div class="fio"><span>${o ? (ICONES[o.type] || '') + ' ' + on.nome : '?'}</span><button data-cortar="${c.a}:${c.b}">✂️ Cortar</button></div>`;
+      }).join('') + '</div>';
+    }
     // botões
     html += '<div class="botoes">';
     if (d.conn) html += `<button data-cabo-de="${id}">🔌 Cabo daqui</button>`;
+    const fios = d.conn ? (s.cables || []).filter(c => c.a === b.id || c.b === b.id) : [];
+    if (fios.length) html += `<button data-cortar-modo="1">✂️ Cortar fios</button>`;
     if (!d.fixo && b.type !== 'esteira') html += `<button data-girar="${id}">⟳ Girar</button>`;
     if (d.power < 0) html += `<button data-ligar="${id}">${b.off ? '▶ Ligar' : '⏸ Desligar'}</button>`;
     if (!d.fixo) html += `<button data-remover="${id}">🗑 Desmontar</button>`;
@@ -449,7 +460,7 @@ export class UI {
 
   // ------------------------------------------------------------ cliques nos painéis
   async cliquePainel(e) {
-    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar]');
+    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-cortar],[data-cortar-modo],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar]');
     if (!t) return;
     const ds = t.dataset, act = this.d.act, a = this.d.audio;
     a.play('clique');
@@ -477,6 +488,12 @@ export class UI {
     else if (ds.tirar) await longe(() => act({ k: 'take', id, item: ds.tirar }));
     else if (ds.pegar) { const r = await longe(() => act({ k: 'take', id })); if (r?.ok && Object.keys(r.got || {}).length) this.aviso(Object.entries(r.got).map(([k, n]) => `+${n} ${nomeItem(k)}`).join('  '), 'ganho'); }
     else if (ds.por) await longe(() => act({ k: 'put', id, item: ds.por, n: 99 }));
+    else if (ds.cortar) {
+      const [ca, cb] = ds.cortar.split(':').map(Number);
+      this.G.cortarCabo({ a: ca, b: cb }).then(() => { if (this.painel === 'construcao') this.abrirConstrucao(id); });
+      return;
+    }
+    else if (ds.cortarModo) { this.d.setMode('cut'); this.fecharPainel(true); return; }
     else if (ds.caboDe) { this.d.setMode('cable'); this.G.cableFrom = +ds.caboDe; this.fecharPainel(false); $('painel').classList.add('oculto'); this.painel = null; return; }
     else if (ds.girar) await act({ k: 'rot', id: +ds.girar });
     else if (ds.petAdotar) { const r = await act({ k: 'pet_adotar' }); if (r.ok) a.play('conquista'); }

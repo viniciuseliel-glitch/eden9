@@ -18,7 +18,7 @@ export function createTerrain(world, scene, fx) {
   const bc = BIOMES.map(b => [new THREE.Color().setRGB(...b.cor, THREE.SRGBColorSpace), new THREE.Color().setRGB(...b.cor2, THREE.SRGBColorSpace)]);
   const depCol = {};
   for (const k in DEPOSITS) depCol[k] = C(DEPOSITS[k].cor);
-  const rock = C('#4a3a36'), basalt = C('#1c1517'), iceC = C('#cfefff'), wallC = C('#6b4a3a');
+  const rock = C('#4a3a36'), basalt = C('#1c1517'), iceC = C('#a9cfe0'), wallC = C('#6b4a3a');
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x;
     const b = world.biome[i];
@@ -31,7 +31,7 @@ export function createTerrain(world, scene, fx) {
     if (e < 7) tmp.lerp(wallC, clamp((7 - e) / 6, 0, 0.8));
     const d = world.deposit[i];
     if (d === 7) tmp.copy(basalt);
-    else if (d === 4) tmp.lerp(iceC, 0.75);
+    else if (d === 4) tmp.lerp(iceC, 0.55);
     else if (d) tmp.lerp(depCol[d], 0.45);
     cellCol[i * 3] = tmp.r; cellCol[i * 3 + 1] = tmp.g; cellCol[i * 3 + 2] = tmp.b;
   }
@@ -173,7 +173,7 @@ export function createTerrain(world, scene, fx) {
     cobre: new THREE.MeshStandardMaterial({ color: 0x2fc28e, emissive: 0x1fd69a, emissiveIntensity: 0.1, roughness: 0.25, metalness: 0.1, flatShading: true }),
     quartzo: new THREE.MeshStandardMaterial({ color: 0xe9e4ff, emissive: 0xc8b8ff, emissiveIntensity: 0.1, roughness: 0.22, metalness: 0.0, flatShading: true, transparent: true, opacity: 0.88 }),
     cristal: new THREE.MeshStandardMaterial({ color: 0x8a2fd8, emissive: 0xd66bff, emissiveIntensity: 0.4, roughness: 0.15, metalness: 0.0, flatShading: true }),
-    ice: new THREE.MeshStandardMaterial({ color: 0x9fd6f2, emissive: 0x5fd8ff, emissiveIntensity: 0.0, roughness: 0.3, metalness: 0.05, flatShading: true, envMapIntensity: 1.0 }),
+    ice: new THREE.MeshStandardMaterial({ color: 0x7fb3cc, emissive: 0x5fd8ff, emissiveIntensity: 0.0, roughness: 0.55, metalness: 0.0, flatShading: true, envMapIntensity: 0.45 }),
     lava: new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff5a14, emissiveIntensity: 2.2, roughness: 1, flatShading: true }),
   };
   const buckets = { rock: [], coal: [], cobre: [], quartzo: [], cristal: [], ice: [], lava: [] };
@@ -220,7 +220,7 @@ export function createTerrain(world, scene, fx) {
       for (let j = 0; j < k; j++) put('cristal', i, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, -0.08, 0.2 + R() * 0.15, 0.6 + R() * 1.0, 0.2 + R() * 0.15, (R() - 0.5) * 0.8, R() * 3, (R() - 0.5) * 0.8);
     } else if (d === 4) {
       put('ice', i, cxw + (R() - 0.5) * 0.15, czw + (R() - 0.5) * 0.15, 0.02, 0.95 + R() * 0.2, 0.8 + R() * 0.8, 0.95 + R() * 0.2, (R() - 0.5) * 0.08, R() * 3, (R() - 0.5) * 0.08);
-      if (R() < 0.35) put('ice', i, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, 0.1, 0.35, 1.5 + R() * 2, 0.3, (R() - 0.5) * 0.5, R() * 3, (R() - 0.5) * 0.5);
+      if (R() < 0.35) put('ice', i, x + 0.2 + R() * 0.6, y + 0.2 + R() * 0.6, 0.1, 0.3, 0.9 + R() * 1.1, 0.26, (R() - 0.5) * 0.5, R() * 3, (R() - 0.5) * 0.5);
     } else if (d === 7) {
       fendaCells.push(i);
       put('lava', i, cxw, czw, 0.02, 1.0, 1, 0.5 + R() * 0.8, 0, R() * 0.6 - 0.3, 0);
@@ -350,7 +350,7 @@ export function createTerrain(world, scene, fx) {
     mats.cristal.emissiveIntensity = 0.3 + glowF * 1.4 + Math.sin(t * 1.3) * 0.12;
     mats.quartzo.emissiveIntensity = 0.05 + glowF * 0.5;
     mats.cobre.emissiveIntensity = 0.05 + glowF * 0.45;
-    mats.ice.emissiveIntensity = env.night * 0.3;
+    mats.ice.emissiveIntensity = env.night * 0.12;
     mats.lava.emissiveIntensity = 2.0 + Math.sin(t * 2.3) * 0.6 + Math.sin(t * 5.1) * 0.25;
     // ruínas
     const visited = state.stats?.ruins || [];

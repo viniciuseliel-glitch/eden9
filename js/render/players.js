@@ -110,7 +110,7 @@ export function createPlayers(world, scene, fx) {
       if (moving && fx && Math.random() < dt * sv * 1.2) fx.chip(cp.x, P.y + 0.05, cp.z, '#a98a6a');
       if (me) {
         const on = env.glow > 0.25 && !dead;
-        spot.intensity = damp(spot.intensity, on ? 9 * env.glow : 0, 5, dt);
+        spot.intensity = damp(spot.intensity, on ? 5 * env.glow : 0, 5, dt);
         P.lamp.material.emissiveIntensity = on ? 4 : 0.3;
         P.head.updateWorldMatrix(true, false);
         tmp.set(0.2, 0.08, 0.1); P.head.localToWorld(tmp);
