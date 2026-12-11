@@ -25,22 +25,27 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [x] (eden-mobile) index.html, css, main.js, ui.js (HUD, painéis de construir/fabricar/mochila/pesquisa/diário/menu, hangar, pet), PWA (manifest, sw.js, ícones)
 - [x] (eden-qa) navegador: missão 1 (painel pela UI) e 2 (cabo clicando nos dois prédios) completas; coleta com número flutuante; console sem erros
 - [x] (eden-publicacao) repo público + GitHub Pages ativado
+- [x] (eden-mobile) modo "Cortar fio" (pedido do usuário): barra do cabo Ligar/Cortar (tecla X), clique no fio corta (no toque: 1º marca em vermelho, 2º corta), painel da construção lista fios com ✂ — testado clicando no navegador, o cobre volta
+- [x] (eden-graficos) gelo mais fosco/escuro, lanterna mais fraca, bloom recriado ao redimensionar
+- [x] (eden-personagens) astronauta animado (personagem.js) integrado; ação coletar/construir vai pela rede (testado com 2 clientes headless no servidor do minipc)
+- [x] (eden-graficos) drones e Lumi na cena (ajudantes-cena.js), luz do Lumi à noite; colonos acordados andando pela base (colonos.js)
+- [x] (eden-historia) VESTA comenta cada manhã (VESTA_MANHA), 1º drone, 3 drones, Lumi, drone sem bateria; falas não repetem
 
 ## Em andamento
-- [ ] (eden-personagens) `js/render/personagem.js` (astronauta novo com animações: andar/correr/coletar/construir/carregar/sem ar/frio/desmaiar) + `js/render/ajudantes.js` (modelos dos drones e do pet) — subagente trabalhando; depois INTEGRAR em players.js e desenhar s.bots e s.pets na cena (hoje os drones e o pet existem na simulação mas ainda NÃO aparecem na tela)
+- [ ] (eden-evolucao) tests/economia.mjs + balanceamento de custos/ritmo (subagente; só mexe em data.js, gerarMeta e o teste)
 
 ## Pendente
-- [ ] (eden-graficos) integrar ajudantes.js: desenhar `state.bots` (posição x,z, est, carga, lv, bat) e `state.pets` (x,z,rot,mv,lv,feliz) com interpolação
-- [ ] (eden-personagens) integrar personagem.js em players.js; passar `acao` ('coletar' quando o jogador coletou há <0.5 s, 'construir' ao confirmar construção)
-- [ ] (eden-graficos) defeitos vistos: luz estourando em branco perto de lâmpadas à noite; placas de gelo grandes/claras demais; com o painel do navegador em tamanho emulado o bloom só pinta parte da tela (verificar em Chrome real redimensionando a janela)
-- [ ] (eden-mobile) testar no celular de verdade (375×812) a 30+ fps no "baixa"; falas da VESTA não podem cobrir a missão
+- [ ] (eden-mobile) testar num celular de verdade (no Chrome headless 375×812 com toque: 60 fps, falas embaixo, missão livre)
+- [ ] (eden-graficos) drones/colonos custam ~45 draw calls cada: se o celular sofrer, juntar peças (merge) nos modelos
 - [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB; reconexão automática testada derrubando a rede
 - [ ] (eden-evolucao) simular economia (tempo até cada missão) e ajustar custos; ritmo das metas infinitas
 - [ ] (eden-historia) mais diários dos Silentes, Ato II (colonos descendo, pedidos deles), falas da VESTA sobre drones e pet
 - [ ] (eden-fabrica) divisor/filtro de esteira, esteira com curva visual, descarregador de armazém
-- [ ] (eden-graficos) tempestade visual mais forte, colonos andando pela base depois de acordarem
+- [ ] (eden-graficos) tempestade visual mais forte
+- [ ] (eden-mobile) animação de "carregar" (já existe no personagem) quando a mochila está cheia/carregando itens
 
 ## Registro
 - 2026-12-10 ~22h: início; limite de uso atingido depois de data.js/world.js.
 - 2026-12-10 23:20–23:40: pedido de multiplayer com servidor no minipc. Simulação + servidor + cliente; servidor no ar.
 - 2026-12-11 00:15–03:35: gráficos e áudio prontos (subagentes). Usuário pediu jogo sem final → metas infinitas. Pediu agente de personagens → criado e trabalhando. Pediu bots/pets com upgrades → drones e Lumi na simulação + painéis. Testado no navegador (offline e 2 abas online). Publicado no GitHub Pages; servidor atualizado no minipc.
+- 2026-12-11 00:40–04:50: usuário pediu modo de remover fio → feito. Personagem novo, drones, Lumi e colonos na tela. Versões 0.2.1 → 0.3.1 publicadas; servidor reinstalado. Pausa por limite de uso ~01:30–04:20.
