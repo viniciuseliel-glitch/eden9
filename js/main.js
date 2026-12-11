@@ -211,7 +211,7 @@ async function confirmarColocar() {
   if (b.type === 'esteira') {
     const cells = b.cells || [[b.x, b.y, b.rot]];
     const r = await act({ k: 'belts', cells });
-    if (r.ok) { audio.play('construir'); G.R.fx('construir', cells[0][0] + 0.5, cells[0][1] + 0.5); }
+    if (r.ok) { audio.play('construir'); G.R.fx('construir', cells[0][0] + 0.5, cells[0][1] + 0.5); G.acao = 'construir'; G.acaoAte = performance.now() + 1200; }
     b.start = null; b.cells = null;
     atualizaColocar();
     return;
@@ -220,6 +220,8 @@ async function confirmarColocar() {
   if (r.ok) {
     const d = BUILDINGS[b.type];
     audio.play('construir', { x: b.x, z: b.y });
+    G.acao = 'construir'; G.acaoAte = performance.now() + 1400;
+    if (!G.me.moving) G.me.rot = Math.atan2(b.x + d.w / 2 - G.me.x, b.y + d.h / 2 - G.me.z);
     G.R.fx('construir', b.x + d.w / 2, b.y + d.h / 2);
     if (!sim.canPay(G.sess.state, G.sess.me(), d.cost)) setMode('normal');
     else atualizaColocar();
@@ -265,6 +267,7 @@ async function coletar(cell) {
   G.me.rot = Math.atan2(x + 0.5 - G.me.x, y + 0.5 - G.me.z);
   const r = await act({ k: 'gather', x, y }, { quiet: true });
   if (r.ok) {
+    G.acaoAte = performance.now() + 650; G.acao = 'coletar';
     const it = Object.keys(r.got || {})[0];
     audio.play('coleta', { item: it });
     G.R.fx('coleta', x + 0.5, y + 0.5, { cor: ITEMS[it]?.cor || '#fff' });
@@ -272,6 +275,9 @@ async function coletar(cell) {
   } else if (r.msg && !r.quiet) G.ui.aviso(r.msg, 'erro');
   return r;
 }
+
+// animação de ação do meu jogador (vai para a cena e para a rede)
+function acaoAtual() { return G.acao && performance.now() < G.acaoAte ? G.acao : (G.gatherHold ? 'coletar' : null); }
 
 // ------------------------------------------------------------------ toque/clique no mundo
 async function tocarMundo(pt) {
@@ -473,7 +479,7 @@ function moverJogador(dt) {
     G.me.rot += dr * Math.min(1, dt * 12);
   }
   G.me.moving = moved;
-  G.sess.setMyPos(G.me.x, G.me.z, G.me.rot, moved);
+  G.sess.setMyPos(G.me.x, G.me.z, G.me.rot, moved, acaoAtual());
   if (moved) { G.passoT = (G.passoT || 0) + dt; if (G.passoT > 0.36) { G.passoT = 0; audio.play('passo'); } }
 }
 
@@ -487,7 +493,7 @@ function interpolarOutros(dt) {
     const k = Math.min(1, dt * 10);
     const dx = tgt.x - o.x, dz = tgt.z - o.z;
     if (Math.hypot(dx, dz) > 8) { o.x = tgt.x; o.z = tgt.z; } else { o.x += dx * k; o.z += dz * k; }
-    o.rot = tgt.rot || 0; o.moving = !!(tgt.mv) || Math.hypot(dx, dz) > 0.05;
+    o.rot = tgt.rot || 0; o.moving = !!(tgt.mv) || Math.hypot(dx, dz) > 0.05; o.acao = tgt.acao || null;
     vivos[p.id] = o;
   }
   G.others = vivos;
@@ -517,7 +523,8 @@ function laco(t) {
   G.cam.yaw += (G.cam.yawT - G.cam.yaw) * Math.min(1, dt * 8);
   G.cam.dist += (G.cam.distT - G.cam.dist) * Math.min(1, dt * 8);
   const s = G.sess.state;
-  const players = { ...G.others, [G.sess.myId]: { x: G.me.x, z: G.me.z, rot: G.me.rot, moving: G.me.moving } };
+  const acao = acaoAtual();
+  const players = { ...G.others, [G.sess.myId]: { x: G.me.x, z: G.me.z, rot: G.me.rot, moving: G.me.moving, acao } };
   const ghost = G.build ? { type: G.build.type, x: G.build.x, y: G.build.y, rot: G.build.rot, ok: !!G.build.ok, cells: G.build.cells } : null;
   G.R.update(s, {
     myId: G.sess.myId, players, ghost, cableFrom: G.cableFrom, cutCable: G.cutCable, pointer: G.pointer,

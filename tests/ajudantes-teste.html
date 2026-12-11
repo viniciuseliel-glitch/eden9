@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉDEN-9 — teste dos ajudantes (drones e pet)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f18; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #e9eef7; }
+  canvas { display: block; }
+  .tag { position: absolute; transform: translate(-50%, -100%); padding: 2px 7px; border-radius: 9px; background: rgba(10, 14, 24, .62);
+         white-space: nowrap; pointer-events: none; font-weight: 600; font-size: 12px; }
+  #info { position: absolute; left: 10px; top: 8px; opacity: .8; }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="info"></div>
+<script type="module">
+// Parâmetros: ?foco=niveis|bots|pets (isola uma fileira)  ?noite  ?t=2.5 (congela)  ?dist=  ?yaw=  ?pitch=  ?q=baixa|media|alta
+import * as THREE from 'three';
+import { createBot, createPet } from '../js/render/ajudantes.js';
+import { createCharacter } from '../js/render/personagem.js';
+
+const Q = new URLSearchParams(location.search);
+const noite = Q.has('noite'), quality = Q.get('q') || 'media', foco = Q.get('foco');
+const freezeT = Q.has('t') ? parseFloat(Q.get('t')) : null;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = quality !== 'baixa';
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const sky = noite ? 0x070b1e : 0xe6c3a0;
+scene.background = new THREE.Color(sky);
+scene.fog = new THREE.Fog(sky, 30, 70);
+{ // ambiente para reflexos
+  const es = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12), col = [], p = g.attributes.position, c = new THREE.Color();
+  const top = new THREE.Color(noite ? 0x0c1640 : 0x3a78c8), hor = new THREE.Color(noite ? 0x2a2050 : 0xf2c49a), gr = new THREE.Color(noite ? 0x05060c : 0x6e4630);
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 10; if (y > 0) c.copy(hor).lerp(top, Math.pow(y, 0.6)); else c.copy(hor).lerp(gr, Math.min(1, -y * 4)); col.push(c.r, c.g, c.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  es.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(es, 0.02).texture;
+}
+scene.add(new THREE.HemisphereLight(noite ? 0x26398a : 0xcadcff, noite ? 0x07081a : 0x8a5a3c, noite ? 0.6 : 1.1));
+const sunL = new THREE.DirectionalLight(noite ? 0x8ea4ff : 0xfff2e0, noite ? 0.3 : 2.6);
+sunL.position.set(8, 14, 6); sunL.castShadow = true; sunL.shadow.mapSize.set(2048, 2048);
+Object.assign(sunL.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 });
+sunL.shadow.bias = -0.0005; sunL.shadow.normalBias = 0.02;
+scene.add(sunL);
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = noite ? '#3a2c24' : '#a5704d'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '60,35,20' : '220,170,120'},${Math.random() * 0.12})`; g.fillRect(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 6, 3 + Math.random() * 6); }
+  g.strokeStyle = 'rgba(40,20,10,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(60, 60);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+}
+
+// ---------------------------------------------------------------- elenco
+const itens = [];
+function add(fileira, nome, obj, x, z, st, mover = null) {
+  if (foco && foco !== fileira) return;
+  obj.group.position.set(x, 0, z); scene.add(obj.group);
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = nome; document.body.appendChild(tag);
+  itens.push({ fileira, obj, x, z, st: { t: 0, dark: noite, ...st }, mover, tag, ang: 0 });
+}
+const zN = foco ? 0 : -3.2, zB = 0, zP = foco ? 0 : 3.2;
+for (let n = 1; n <= 5; n++) add('niveis', 'coletor nível ' + n, createBot('coletor', { quality }), (n - 3) * 1.9, foco === 'niveis' ? 0 : zN, { voando: true, nivel: n, bat: 100 });
+add('bots', 'coletor trabalhando', createBot('coletor', { quality }), -4.2, zB, { voando: true, nivel: 2, bat: 70, trabalhando: true });
+add('bots', 'entregador levando item', createBot('entregador', { quality }), -1.4, zB, { voando: true, nivel: 3, bat: 55, carregando: '#ff5f7a' }, 1.0);
+add('bots', 'jardineiro regando (nível 5)', createBot('jardineiro', { quality }), 1.4, zB, { voando: true, nivel: 5, bat: 90, trabalhando: true });
+add('bots', 'entregador pousado, bateria 10', createBot('entregador', { quality }), 4.2, zB, { voando: false, nivel: 1, bat: 10, trabalhando: true });
+add('pets', 'Lumi', createPet('lumi', { quality }), -4.2, zP, { nivelLuz: 1, nivelFaro: 1, nivelCalor: 1 });
+add('pets', 'Lumi feliz', createPet('lumi', { quality }), -1.4, zP, { feliz: true, nivelLuz: 2, nivelFaro: 2, nivelCalor: 1 });
+add('pets', 'Lumi seguindo', createPet('lumi', { quality }), 1.4, zP, { moving: true, speed: 2.5, nivelLuz: 3, nivelFaro: 3, nivelCalor: 2 }, 0.9);
+add('pets', 'Lumi luz/faro/calor 5', createPet('lumi', { quality }), 4.2, zP, { nivelLuz: 5, nivelFaro: 5, nivelCalor: 5 });
+// astronauta para escala, ao lado do primeiro pet
+if (!foco || foco === 'pets') {
+  const C = createCharacter({ cor: '#ffb347', quality });
+  C.group.position.set(-5.4, 0, zP - 0.6); scene.add(C.group);
+  itens.push({ obj: C, st: { t: 0, dark: noite, rot: 0.6 }, x: -5.4, z: zP - 0.6, tag: null });
+}
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
+const dist = parseFloat(Q.get('dist') || (foco ? 9 : 16)), yaw = parseFloat(Q.get('yaw') || 0.35), pitch = parseFloat(Q.get('pitch') || 0.6);
+const alvo = new THREE.Vector3(0, foco === 'pets' ? 0.5 : 0.8, 0);
+camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, alvo.y + Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+camera.lookAt(alvo);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+function passo(dt, t) {
+  for (const it of itens) {
+    it.st.t = t;
+    if (it.mover) {
+      const sp = it.st.speed || 1.6;
+      it.ang += sp / it.mover * dt;
+      it.obj.group.position.set(it.x + Math.cos(it.ang) * it.mover, 0, it.z + Math.sin(it.ang) * it.mover);
+      it.st.rot = Math.atan2(-Math.sin(it.ang), Math.cos(it.ang));
+    }
+    it.obj.update(dt, it.st);
+  }
+}
+const v = new THREE.Vector3();
+function render() {
+  renderer.render(scene, camera);
+  for (const it of itens) {
+    if (!it.tag) continue;
+    it.obj.group.getWorldPosition(v); v.y += it.fileira === 'pets' ? 1.45 : 2.05; v.project(camera);
+    it.tag.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; it.tag.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  }
+}
+document.getElementById('info').textContent = `ajudantes · qualidade ${quality}${noite ? ' · noite' : ''}`;
+if (freezeT !== null) {
+  let t = 0; const dt = 1 / 60;
+  scene.updateMatrixWorld(true);
+  while (t < freezeT) { passo(dt, t); scene.updateMatrixWorld(true); t += dt; }
+  render(); window.__pronto = true;
+} else {
+  let last = performance.now(), t = 0, fr = 0;
+  renderer.setAnimationLoop(() => {
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    passo(dt, t); render();
+    if (++fr > 30) window.__pronto = true;
+  });
+}
+</script>
+</body>
+</html>

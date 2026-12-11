@@ -6,6 +6,9 @@
 import { generateWorld } from './world.js';
 import * as sim from './sim/index.js';
 
+// ações animadas do jogador que vão junto com a posição (código 1..n na rede)
+export const ACOES = ['coletar', 'construir', 'carregar'];
+
 const q = new URLSearchParams(location.search);
 export const SERVER_PEER_ID = q.get('srv') || 'eden9-srv-q8m2tz';
 const PEERJS_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
@@ -59,10 +62,11 @@ class Base {
     }
   }
   me() { return this.state.players[this.myId]; }
-  setMyPos(x, z, rot, mv) {
+  setMyPos(x, z, rot, mv, acao = null) {
     const p = this.me();
     if (!p) return;
     p.x = x; p.z = z; p.rot = rot; p.mv = mv;
+    this.acao = ACOES.indexOf(acao) + 1; // 0 = nenhuma (só vai na rede, não no estado)
   }
   stepSim(dt) {
     this.acc += Math.min(0.25, dt);
@@ -207,9 +211,9 @@ export class RemoteSession extends Base {
         break;
       }
       case 'P':
-        for (const [id, x, z, rot, mv, hp] of m.l) {
+        for (const [id, x, z, rot, mv, hp, ac] of m.l) {
           if (id === this.myId) continue;
-          this.remote[id] = { x, z, rot, mv: !!mv, health: hp, t: performance.now() };
+          this.remote[id] = { x, z, rot, mv: !!mv, health: hp, acao: ACOES[(ac | 0) - 1] || null, t: performance.now() };
           const p = this.state?.players[id];
           if (p) { p.x = x; p.z = z; p.rot = rot; p.health = hp; p.online = true; }
         }
@@ -260,7 +264,7 @@ export class RemoteSession extends Base {
     if (this.posT >= 0.1) {
       this.posT = 0;
       const p = this.me();
-      if (p) this.raw({ t: 'pos', x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(p.rot || 0).toFixed(2), mv: p.mv ? 1 : 0 });
+      if (p) this.raw({ t: 'pos', x: +p.x.toFixed(2), z: +p.z.toFixed(2), rot: +(p.rot || 0).toFixed(2), mv: p.mv ? 1 : 0, ac: this.acao || 0 });
     }
   }
 

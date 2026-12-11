@@ -116,7 +116,7 @@ export class Planetas {
       c.ultimaPos = agora;
       const dist = Math.hypot(x - p.x, z - p.z);
       if (p.health > 0 && (dist <= 9 * dtp + 1.5) && sim.walkable(pl.state, pl.world, x, z)) { p.x = x; p.z = z; }
-      p.rot = +m.rot || 0; p.mv = !!m.mv;
+      p.rot = +m.rot || 0; p.mv = !!m.mv; c.ac = Math.max(0, Math.min(3, m.ac | 0));
       return;
     }
     if (m.t === 'a') {
@@ -162,7 +162,7 @@ export class Planetas {
       if (passos) pl.dirty = true;
       if (pl.clientes.size) {
         const l = [];
-        for (const p of Object.values(pl.state.players)) if (p.online) l.push([p.id, +p.x.toFixed(2), +p.z.toFixed(2), +(+p.rot || 0).toFixed(2), p.mv ? 1 : 0, Math.round(p.health)]);
+        for (const p of Object.values(pl.state.players)) if (p.online) l.push([p.id, +p.x.toFixed(2), +p.z.toFixed(2), +(+p.rot || 0).toFixed(2), p.mv ? 1 : 0, Math.round(p.health), pl.clientes.get(p.id)?.ac || 0]);
         const P = { t: 'P', l, tk: pl.state.tick };
         for (const c of pl.clientes.values()) c.send(P);
         if (agora - pl.ultimoSnap > SNAP_MS) {

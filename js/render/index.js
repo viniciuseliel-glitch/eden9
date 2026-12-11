@@ -10,6 +10,7 @@ import { createBuildings } from './buildings.js';
 import { createBelts } from './belts.js';
 import { createCables } from './cables.js';
 import { createPlayers } from './players.js';
+import { createHelpersScene } from './ajudantes-cena.js';
 import { U, clamp, damp } from './common.js';
 
 export { QUALITY };
@@ -26,7 +27,8 @@ export function createRenderer(canvas, world, { quality = 'media' } = {}) {
   const buildings = createBuildings(world, S.scene, fx);
   const belts = createBelts(world, S.scene);
   const cables = createCables(world, S.scene, buildings);
-  const players = createPlayers(world, S.scene, fx);
+  const players = createPlayers(world, S.scene, fx, quality);
+  const helpers = createHelpersScene(world, S.scene, quality);
 
   function applyQualityFlags(q) {
     const alta = q === 'alta';
@@ -61,6 +63,7 @@ export function createRenderer(canvas, world, { quality = 'media' } = {}) {
       belts.update(state, dt);
       cables.update(state, ctx, dt);
       players.update(state, ctx, env, lights, dt);
+      helpers.update(state, env, lights, dt);
       lights.finish(target, dt);
       fx.update(dt, env, S.camera, S.renderer, U.uWindDir.value);
       S.renderer.info.reset();
@@ -114,6 +117,7 @@ export function createRenderer(canvas, world, { quality = 'media' } = {}) {
     setQuality(q) {
       if (!QUALITY[q]) return;
       S.setQuality(q);
+      helpers.setQuality(q);
       lights.setCount(S.Q.lights);
       fx.setCap(S.Q.fx);
       applyQualityFlags(q);
@@ -122,7 +126,7 @@ export function createRenderer(canvas, world, { quality = 'media' } = {}) {
     resize() { S.resize(); rectT = 0; },
     info() {
       const i = S.renderer.info;
-      return { fps: Math.round(fps), calls: i.render.calls, tris: i.render.triangles, lights: S.Q.lights, fontes: lights.count, particulas: fx.count(), geo: i.memory.geometries, tex: i.memory.textures };
+      return { ajudantes: helpers.count(), fps: Math.round(fps), calls: i.render.calls, tris: i.render.triangles, lights: S.Q.lights, fontes: lights.count, particulas: fx.count(), geo: i.memory.geometries, tex: i.memory.textures };
     },
     dispose() { S.dispose(); },
   };

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉDEN-9 — teste do personagem</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f18; overflow: hidden; font: 13px/1.3 system-ui, sans-serif; color: #e9eef7; }
+  canvas { display: block; }
+  .tag { position: absolute; transform: translate(-50%, -100%); padding: 2px 7px; border-radius: 9px; background: rgba(10, 14, 24, .62);
+         white-space: nowrap; pointer-events: none; font-weight: 600; letter-spacing: .02em; }
+  #info { position: absolute; left: 10px; top: 8px; opacity: .8; }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="info"></div>
+<script type="module">
+// Parâmetros: ?estado=parado|andando|correndo|coletando|construindo|carregando|sem-ar|com-frio|desmaiado|ciclo
+//             ?noite  ?t=2.5 (congela no instante t, simulado com passo fixo)  ?dist=14  ?q=baixa|media|alta  ?reto
+import * as THREE from 'three';
+import { createCharacter } from '../js/render/personagem.js';
+
+const Q = new URLSearchParams(location.search);
+const noite = Q.has('noite');
+const quality = Q.get('q') || 'media';
+const only = Q.get('estado');
+const freezeT = Q.has('t') ? parseFloat(Q.get('t')) : null;
+
+const ESTADOS = [
+  { id: 'parado', nome: 'parado', cor: '#ffb347', st: {} },
+  { id: 'andando', nome: 'andando', cor: '#4fc3ff', st: { moving: true, speed: 1.7 } },
+  { id: 'correndo', nome: 'correndo', cor: '#ff5f7a', st: { moving: true, speed: 5.2 } },
+  { id: 'coletando', nome: 'coletando', cor: '#7ee06a', st: { acao: 'coletar' } },
+  { id: 'construindo', nome: 'construindo', cor: '#c98bff', st: { acao: 'construir' } },
+  { id: 'carregando', nome: 'carregando', cor: '#ffd84a', st: { acao: 'carregar', moving: true, speed: 2.2 } },
+  { id: 'sem-ar', nome: 'sem ar', cor: '#3de0c8', st: { o2: 8 } },
+  { id: 'com-frio', nome: 'com frio', cor: '#8fb2ff', st: { heat: 6 } },
+  { id: 'desmaiado', nome: 'desmaiado', cor: '#ff8a3d', st: { health: 0 } },
+];
+const CICLO = ['parado', 'andando', 'correndo', 'coletando', 'carregando', 'construindo', 'sem-ar', 'com-frio', 'desmaiado', 'parado'];
+
+// ---------------------------------------------------------------- cena
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = noite ? 1.15 : 1.0;
+renderer.shadowMap.enabled = quality !== 'baixa';
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const sky = noite ? 0x070b1e : 0xe6c3a0;
+scene.background = new THREE.Color(sky);
+scene.fog = new THREE.Fog(sky, 30, 70);
+
+// mapa de ambiente simples (gradiente céu/chão) para reflexos da viseira
+{
+  const envScene = new THREE.Scene();
+  const g = new THREE.SphereGeometry(10, 24, 12);
+  const col = [], p = g.attributes.position, c = new THREE.Color();
+  const top = new THREE.Color(noite ? 0x0c1640 : 0x3a78c8), hor = new THREE.Color(noite ? 0x2a2050 : 0xf2c49a), gr = new THREE.Color(noite ? 0x05060c : 0x6e4630);
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 10;
+    if (y > 0) c.copy(hor).lerp(top, Math.pow(y, 0.6)); else c.copy(hor).lerp(gr, Math.min(1, -y * 4));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  envScene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const sun = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), new THREE.MeshBasicMaterial({ color: noite ? 0x8899cc : 0xfff2d0 }));
+  sun.position.set(5, 6, 4); envScene.add(sun);
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(envScene, 0.02).texture;
+}
+
+const hemi = new THREE.HemisphereLight(noite ? 0x26398a : 0xcadcff, noite ? 0x07081a : 0x8a5a3c, noite ? 0.7 : 1.1);
+scene.add(hemi);
+const sunL = new THREE.DirectionalLight(noite ? 0x8ea4ff : 0xfff2e0, noite ? 0.35 : 2.6);
+sunL.position.set(8, 14, 6);
+sunL.castShadow = true;
+sunL.shadow.mapSize.set(2048, 2048);
+Object.assign(sunL.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+sunL.shadow.bias = -0.0005; sunL.shadow.normalBias = 0.02;
+scene.add(sunL);
+
+// chão com grade (para ver se os pés "patinam")
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const g = cv.getContext('2d');
+  g.fillStyle = noite ? '#3a2c24' : '#a5704d'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '60,35,20' : '220,170,120'},${Math.random() * 0.12})`; g.fillRect(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 6, 3 + Math.random() * 6); }
+  g.strokeStyle = 'rgba(40,20,10,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, 256, 256);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+  tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(60, 60); tx.anisotropy = 8;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+  scene.add(ground);
+}
+
+// ---------------------------------------------------------------- personagens
+const lista = only && only !== 'ciclo' ? ESTADOS.filter(e => e.id === only) : only === 'ciclo' ? [ESTADOS[0]] : ESTADOS;
+const SP = 3.4;
+const chars = lista.map((e, i) => {
+  const col = lista.length === 1 ? 0 : (i % 3) - 1, row = lista.length === 1 ? 0 : Math.floor(i / 3) - 1;
+  const C = createCharacter({ cor: e.cor, isMe: lista.length === 1 || e.id === 'parado', quality });
+  C.group.position.set(col * SP, 0, row * SP);
+  scene.add(C.group);
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.textContent = e.nome; tag.style.color = e.cor;
+  document.body.appendChild(tag);
+  return { e, C, cx: col * SP, cz: row * SP, ang: i * 0.7, tag, est: e.id };
+});
+window.__chars = chars;
+
+// ---------------------------------------------------------------- câmera
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
+const dist = parseFloat(Q.get('dist') || (lista.length === 1 ? 6 : 17));
+const yaw = parseFloat(Q.get('yaw') || 0.55), pitch = parseFloat(Q.get('pitch') || 0.62);
+const alvo = new THREE.Vector3(0, lista.length === 1 ? 0.8 : 0.4, 0);
+function posCam(focus) {
+  camera.position.set(focus.x + Math.sin(yaw) * Math.cos(pitch) * dist, focus.y + Math.sin(pitch) * dist, focus.z + Math.cos(yaw) * Math.cos(pitch) * dist);
+  camera.lookAt(focus);
+}
+posCam(alvo);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+// ---------------------------------------------------------------- simulação
+const reto = Q.has('reto');
+const st = { speed: 0, rot: 0, moving: false, health: 100, o2: 100, heat: 100, acao: null, dark: noite, t: 0 };
+function passo(ch, dt, t) {
+  let e = ch.e;
+  if (only === 'ciclo') { const id = CICLO[Math.floor(t / 2.6) % CICLO.length]; e = ESTADOS.find(x => x.id === id); }
+  st.speed = e.st.speed || 0; st.moving = !!e.st.moving; st.health = e.st.health ?? 100; st.o2 = e.st.o2 ?? 100;
+  st.heat = e.st.heat ?? 100; st.acao = e.st.acao || null; st.dark = noite; st.t = t;
+  if (st.moving) {
+    if (reto) {
+      const L = lista.length === 1 ? 10 : 2.8;
+      ch.ang = (ch.ang + st.speed * dt) % L;
+      ch.C.group.position.set(ch.cx, 0, ch.cz - L / 2 + ch.ang); st.rot = 0;
+    } else {
+      const r = lista.length === 1 ? 3.5 : (st.speed > 3 ? 1.35 : 1.1);
+      ch.ang += st.speed / r * dt;
+      ch.C.group.position.set(ch.cx + Math.cos(ch.ang) * r, 0, ch.cz + Math.sin(ch.ang) * r);
+      const dx = -Math.sin(ch.ang), dz = Math.cos(ch.ang); // tangente
+      st.rot = Math.atan2(dx, dz);
+    }
+  } else st.rot = 0.5;
+  ch.C.update(dt, st);
+  if (only === 'ciclo') { ch.tag.textContent = e.nome; ch.tag.style.color = e.cor; }
+}
+
+const v = new THREE.Vector3();
+function tags() {
+  for (const ch of chars) {
+    ch.C.topo.getWorldPosition(v); v.y += 0.12; v.project(camera);
+    ch.tag.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+    ch.tag.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
+  }
+}
+function render() {
+  if (lista.length === 1) { const p = chars[0].C.group.position; alvo.set(p.x, 0.8, p.z); posCam(alvo); }
+  renderer.render(scene, camera);
+  tags();
+}
+
+const info = document.getElementById('info');
+info.textContent = `${chars.length} personagem(ns) · ${chars[0].C.meshes} malhas cada · qualidade ${quality}${noite ? ' · noite' : ''}`;
+
+if (freezeT !== null) {
+  const dt = 1 / 60;
+  let t = 0;
+  scene.updateMatrixWorld(true);
+  while (t < freezeT) { for (const ch of chars) passo(ch, dt, t); scene.updateMatrixWorld(true); t += dt; }
+  render();
+  window.__pronto = true;
+} else {
+  let last = performance.now(), t = 0, frames = 0;
+  renderer.setAnimationLoop(() => {
+    const now = performance.now(); const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    for (const ch of chars) passo(ch, dt, t);
+    render();
+    if (++frames > 30) window.__pronto = true;
+  });
+}
+</script>
+</body>
+</html>
