@@ -1,6 +1,6 @@
 // Diagnóstico de cada construção: está trabalhando? se não, POR QUÊ? (para o painel e o aviso sobre a máquina)
 // Retorna { nv: 'ok'|'espera'|'aviso'|'erro', ic, txt }. Só lê o estado, não muda nada.
-import { BUILDINGS, RECIPES, ITEMS } from '../data.js';
+import { BUILDINGS, RECIPES, ITEMS, JAZIDA_RESIDUO } from '../data.js';
 import { rt, sunLevel, hasTech, FUELS } from './core.js';
 import { outCount, wantsPower } from './power.js';
 
@@ -37,6 +37,7 @@ export function estadoConstrucao(s, world, b) {
 
   // consumidores
   if (b.type === 'perfuratriz' && !r.meta[b.id]?.ore) return { nv: 'erro', ic: '⚠️', txt: 'Não está sobre uma jazida: mova para cima do minério' };
+  if (b.type === 'perfuratriz' && r.meta[b.id].cells === 0) return { nv: 'aviso', ic: '🪨', txt: `Jazida esgotada: só tira o resto, a ${Math.round(JAZIDA_RESIDUO * 100)}% da velocidade. Mude a perfuratriz para outra jazida.` };
   const lim = LIMITE_SAIDA[b.type];
   if (lim && outCount(b) >= lim) return { nv: 'aviso', ic: '📦', txt: 'Saída cheia: ponha uma esteira ou armazém na frente (seta), ou pegue os itens' };
   if (b.type === 'montadora' && !b.recipe) return { nv: 'aviso', ic: '📝', txt: 'Escolha uma receita' };

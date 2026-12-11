@@ -1,7 +1,7 @@
 // Ajudantes: drones (moram num hangar) e pets (seguem o dono). Tudo determinístico e serializável.
 import { BUILDINGS, BOTS, ITEMS, DEPOSITS, WORLD_SIZE, MAX_NIVEL, botUpgradeCost, petUpgradeCost, nivelMul } from '../data.js';
 import { FLORA } from '../world.js';
-import { rt, bCenter, invAdd, accepts, insert, storeTotal, baseStores, countAvailable, canPay, pay, rand, pushLog } from './core.js';
+import { rt, bCenter, invAdd, accepts, insert, storeTotal, baseStores, countAvailable, canPay, pay, rand, pushLog, depositoEm, extrair } from './core.js';
 import { outCount } from './power.js';
 
 export const MAX_BOTS_HANGAR = 3;
@@ -123,7 +123,7 @@ function acharRecurso(s, world, bot, hc) {
       let item = null;
       const fi = world.floraAt[i];
       if (fi >= 0 && !(i in s.floraCut)) item = FLORA[world.flora[fi].t].item;
-      else if (world.deposit[i] && DEPOSITS[world.deposit[i]].item) item = DEPOSITS[world.deposit[i]].item;
+      else if (world.deposit[i] && DEPOSITS[world.deposit[i]].item && depositoEm(s, world, i)) item = DEPOSITS[world.deposit[i]].item;
       if (!item) continue;
       if (bot.filtro && item !== bot.filtro) continue;
       if (d < bd) { bd = d; best = { cell: i, x: x + 0.5, z: y + 0.5, item }; }
@@ -243,7 +243,10 @@ export function botsTick(s, world, dt) {
               s.stats.gathered[f.item] = (s.stats.gathered[f.item] || 0) + f.n;
               s.floraCut[a.cell] = s.time + 300 + rand(s) * 200;
               bot.est = cargaTotal(bot) >= botCap(bot) - 1 ? 'volta' : 'casa_busca';
+            } else if (!depositoEm(s, world, a.cell)) {
+              bot.est = 'casa_busca'; // esgotou enquanto ele trabalhava: procura outra
             } else {
+              extrair(s, world, a.cell, 1);
               invAdd(bot.carga, a.item, 1);
               s.stats.gathered[a.item] = (s.stats.gathered[a.item] || 0) + 1;
               if (cargaTotal(bot) >= botCap(bot)) bot.est = 'volta';

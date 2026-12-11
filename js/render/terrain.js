@@ -1,7 +1,8 @@
 // Terreno low-poly (cores por bioma, brilho noturno no chão), jazidas instanciadas, gelo, fendas
 // geotérmicas, ruínas dos Silentes, pedregulhos e paredões/montanhas em volta do mapa.
 import * as THREE from 'three';
-import { DEPOSITS, BUILDINGS } from '../data.js';
+import { DEPOSITS, BUILDINGS, capJazida } from '../data.js';
+import { jazidaResto } from '../sim/core.js';
 import { BIOMES } from '../world.js';
 import { U, TAU, clamp, hash, rng, color, std, glowMat, TEX, haloSprite, bake, pal } from './common.js';
 
@@ -336,10 +337,38 @@ export function createTerrain(world, scene, fx) {
       if (!d) continue;
       for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) occ.add(y * N + x);
     }
+    occAtual = occ;
     const touched = new Set();
-    for (const [cell, arr] of cellInst) {
-      const hide = occ.has(cell);
-      for (const [im, j, m] of arr) { im.setMatrixAt(j, hide ? zero : m); touched.add(im); }
+    for (const [cell, arr] of cellInst) aplicaCelula(cell, arr, touched);
+    for (const im of touched) im.instanceMatrix.needsUpdate = true;
+  }
+  // nível da jazida (4 = cheia ... 1 = quase no fim, 0 = esgotada): as pedras encolhem e somem
+  let occAtual = new Set();
+  const nivelJz = new Map(), mt = new THREE.Matrix4(), pos3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), sc3 = new THREE.Vector3();
+  function aplicaCelula(cell, arr, touched) {
+    const lv = nivelJz.has(cell) ? nivelJz.get(cell) : 4;
+    const hide = occAtual.has(cell) || lv === 0;
+    const k = 0.45 + 0.55 * lv / 4;
+    for (const [im, j, m] of arr) {
+      if (hide) im.setMatrixAt(j, zero);
+      else if (lv >= 4) im.setMatrixAt(j, m);
+      else { m.decompose(pos3, q3, sc3); sc3.multiplyScalar(k); pos3.y -= (1 - k) * 0.08; im.setMatrixAt(j, mt.compose(pos3, q3, sc3)); }
+      touched.add(im);
+    }
+  }
+  let jzT = 0;
+  function setJazidas(state) {
+    jzT -= 1; if (jzT > 0 || !state.jz) return;
+    jzT = 30; // ~a cada meio segundo
+    const touched = new Set();
+    for (const key in state.jz) {
+      const i = +key, arr = cellInst.get(i);
+      if (!arr) continue;
+      const resto = jazidaResto(state, world, i);
+      const lv = resto <= 0 ? 0 : Math.ceil(resto / capJazida(world.seed, i) * 4);
+      if (nivelJz.get(i) === lv) continue;
+      nivelJz.set(i, lv);
+      aplicaCelula(i, arr, touched);
     }
     for (const im of touched) im.instanceMatrix.needsUpdate = true;
   }
@@ -347,6 +376,7 @@ export function createTerrain(world, scene, fx) {
   function update(state, env, lights, target, dt) {
     const t = U.uTime.value, night = env.night, glowF = env.glow;
     setOccupied(state);
+    setJazidas(state);
     mats.cristal.emissiveIntensity = 0.3 + glowF * 1.4 + Math.sin(t * 1.3) * 0.12;
     mats.quartzo.emissiveIntensity = 0.05 + glowF * 0.5;
     mats.cobre.emissiveIntensity = 0.05 + glowF * 0.45;

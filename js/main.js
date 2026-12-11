@@ -264,7 +264,7 @@ function alvoNaCelula(cx, cy) {
   const fi = w.floraAt[i];
   if (fi >= 0 && !(i in s.floraCut)) return { kind: 'f', cell: [cx, cy], nome: FLORA[w.flora[fi].t].nome };
   const dep = w.deposit[i];
-  if (dep && DEPOSITS[dep].item) return { kind: 'd', cell: [cx, cy], nome: DEPOSITS[dep].nome, item: DEPOSITS[dep].item };
+  if (dep && DEPOSITS[dep].item && sim.depositoEm(s, w, i)) return { kind: 'd', cell: [cx, cy], nome: DEPOSITS[dep].nome, item: DEPOSITS[dep].item };
   return null;
 }
 
@@ -311,7 +311,7 @@ function calcAlvoMissao() {
       let best = null, bd = 1e9;
       for (let y = cz - r; y <= cz + r; y++) for (let x = cx - r; x <= cx + r; x++) {
         if (Math.max(Math.abs(x - cx), Math.abs(y - cz)) !== r || x < 0 || y < 0 || x >= N || y >= N) continue;
-        if (w.deposit[y * N + x] === want) { const d = Math.hypot(x + 0.5 - px, y + 0.5 - pz); if (d < bd) { bd = d; best = { x: x + 0.5, z: y + 0.5 }; } }
+        if (w.deposit[y * N + x] === want && sim.depositoEm(s, w, y * N + x)) { const d = Math.hypot(x + 0.5 - px, y + 0.5 - pz); if (d < bd) { bd = d; best = { x: x + 0.5, z: y + 0.5 }; } }
       }
       if (best) return { ...best, txt: DEPOSITS[dep].nome };
     }

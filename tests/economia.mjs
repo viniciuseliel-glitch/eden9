@@ -833,6 +833,10 @@ function jogar(seed) {
   R.fim = s.time; R.mortes = p.mortes || 0; R.dia = sim.dayNumber(s);
   R.construcoes = Object.keys(s.b).length; R.drones = Object.keys(s.bots || {}).length; R.techs = s.techs.length;
   R.kb = (JSON.stringify(s).length / 1024).toFixed(1);
+  // jazidas: quanto foi tirado e quantas células acabaram
+  const jz = s.jz || {}; R.jzTirado = Object.values(jz).reduce((a, b) => a + b, 0);
+  R.jzEsgotadas = Object.keys(jz).filter(i => sim.jazidaResto(s, w, +i) <= 0).length;
+  R.jzMexidas = Object.keys(jz).length;
   return R;
 }
 
@@ -853,6 +857,7 @@ for (let k = 0; k < METAS; k++) {
   res.forEach((r, i) => { const mt = r.metas[k]; line += `  ${f1(mt?.t)} ${mt ? f1(mt.t - prev[i]) : '     '}   `; if (mt) prev[i] = mt.t; });
   console.log(line);
 }
+for (const r of res) console.log(`  ${r.seed}: jazidas — tirado ${r.jzTirado}, células mexidas ${r.jzMexidas}, esgotadas ${r.jzEsgotadas}, travou: ${r.travou || 'não'}, estado ${r.kb} KB`);
 console.log('\nmetas sorteadas:');
 for (const r of res) console.log(`  ${r.seed}: ${r.metas.map(m => m.desc).join(' · ')}`);
 console.log('\nsobrevivência (1ª vez que a barra zerou, min · tempo total zerada, s):');

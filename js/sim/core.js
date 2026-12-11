@@ -2,7 +2,7 @@
 // Sem three.js e sem DOM: roda no navegador e no servidor (minipc).
 import {
   WORLD_SIZE, DAY_SECONDS, BUILDINGS, ITEMS, RECIPES, TECHS, START_UNLOCKED, START_INV,
-  CABLE_RANGE, POLE_RANGE, REACH, MISSIONS, DEPOSITS, ALWAYS_TECH, MELHORIA, MAX_NIVEL, melhoriaCusto, nivelDe, nivelMul,
+  CABLE_RANGE, POLE_RANGE, REACH, MISSIONS, DEPOSITS, ALWAYS_TECH, MELHORIA, MAX_NIVEL, melhoriaCusto, nivelDe, nivelMul, capJazida,
 } from '../data.js';
 import { FLORA } from '../world.js';
 
@@ -73,19 +73,56 @@ function occupy(r, b, val) {
   for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) r.occ[y * WORLD_SIZE + x] = val;
 }
 
+// ---------------------------------------------------------------- jazidas que se esgotam
+// s.jz[i] = quanto já foi tirado da célula i (só existe para células mexidas; save antigo = tudo cheio)
+export function jazidaResto(s, world, i) {
+  const d = world.deposit[i];
+  if (!d || d === 7 || !DEPOSITS[d]?.item) return 0;
+  return Math.max(0, capJazida(world.seed, i) - ((s.jz && s.jz[i]) || 0));
+}
+// tipo de jazida que ainda dá para coletar na célula (0 = nada ou esgotada; fenda 7 nunca acaba)
+export function depositoEm(s, world, i) {
+  const d = world.deposit[i];
+  if (!d) return 0;
+  if (d === 7) return 7;
+  return jazidaResto(s, world, i) > 0 ? d : 0;
+}
+// tira n da célula; se esgotou, avisa as perfuratrizes em cima (recalcula o que elas veem)
+export function extrair(s, world, i, n = 1) {
+  if (!world.deposit[i] || world.deposit[i] === 7) return;
+  const antes = jazidaResto(s, world, i);
+  (s.jz ||= {})[i] = ((s.jz[i]) || 0) + n;
+  if (antes > 0 && jazidaResto(s, world, i) <= 0) {
+    const r = rt(s, world);
+    r.jzVer = (r.jzVer || 0) + 1;
+    const id = r.occ[i];
+    if (id && s.b[id]) {
+      r.meta[id] = computeMeta(s, world, s.b[id]);
+      const b = s.b[id];
+      if (b.type === 'perfuratriz' && r.meta[id].cells === 0) pushLog(s, 'alerta', `A jazida sob uma perfuratriz acabou. Ela só tira o resto, bem devagar: mude-a para outra jazida.`);
+    }
+  }
+}
+
 // meta: dados fixos calculados da posição (minério sob a perfuratriz etc.)
 function computeMeta(s, world, b) {
   const d = BUILDINGS[b.type];
   const m = {};
   if (b.type === 'perfuratriz') {
-    const cnt = {};
+    // cells = células com minério ainda; resid = células esgotadas do mesmo minério (rendem JAZIDA_RESIDUO)
+    const cnt = {}, tot = {}, cel = {};
     for (let y = b.y; y < b.y + d.h; y++) for (let x = b.x; x < b.x + d.w; x++) {
-      const dep = world.deposit[y * WORLD_SIZE + x];
-      if (dep && DEPOSITS[dep].item) cnt[dep] = (cnt[dep] || 0) + 1;
+      const i = y * WORLD_SIZE + x, dep = world.deposit[i];
+      if (!dep || !DEPOSITS[dep].item) continue;
+      tot[dep] = (tot[dep] || 0) + 1;
+      if (jazidaResto(s, world, i) > 0) { cnt[dep] = (cnt[dep] || 0) + 1; (cel[dep] ||= []).push(i); }
     }
-    let best = 0, n = 0;
-    for (const k in cnt) if (cnt[k] > n) { n = cnt[k]; best = +k; }
-    m.ore = best ? DEPOSITS[best].item : null; m.cells = n;
+    let best = 0, n = -1;
+    for (const k in tot) { const v = (cnt[k] || 0) * 10 + tot[k]; if (v > n) { n = v; best = +k; } }
+    m.ore = best ? DEPOSITS[best].item : null;
+    m.cells = best ? (cnt[best] || 0) : 0;
+    m.resid = best ? tot[best] - m.cells : 0;
+    m.lista = best ? (cel[best] || []) : [];
   }
   if (b.type === 'geotermico') {
     let n = 0;
@@ -375,7 +412,9 @@ export function applyAction(s, world, pid, a, opt = {}) {
       }
       const dep = world.deposit[i];
       if (dep && DEPOSITS[dep].item && !rt(s, world).occ[i]) {
+        if (!depositoEm(s, world, i)) return { ok: false, msg: 'Esta jazida se esgotou. Procure outra.' };
         const it = DEPOSITS[dep].item;
+        extrair(s, world, i, 1);
         invAdd(p.inv, it, 1);
         s.stats.gathered[it] = (s.stats.gathered[it] || 0) + 1;
         return { ok: true, got: { [it]: 1 } };

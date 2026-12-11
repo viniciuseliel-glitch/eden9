@@ -1,6 +1,6 @@
 // Fábrica: esteiras, máquinas, perfuratrizes, canteiros, laboratório.
-import { BUILDINGS, RECIPES, CROPS, BELT_SPEED, BELT_GAP, ITEMS, WORLD_SIZE, nivelMul } from '../data.js';
-import { rt, DIRS, hasTech, accepts, insert, invAdd, sunLevel, buildingAt, bCenter, pushLog } from './core.js';
+import { BUILDINGS, RECIPES, CROPS, BELT_SPEED, BELT_GAP, ITEMS, WORLD_SIZE, nivelMul, JAZIDA_RESIDUO } from '../data.js';
+import { rt, DIRS, hasTech, accepts, insert, invAdd, sunLevel, buildingAt, bCenter, pushLog, extrair } from './core.js';
 import { outCount } from './power.js';
 
 const OPP = [2, 3, 0, 1];
@@ -115,9 +115,14 @@ export function factoryTick(s, world, dt) {
       case 'perfuratriz': {
         const m = r.meta[b.id];
         if (m?.ore && outCount(b) < 10 && !b.off) {
-          const rate = (0.5 + 0.5 * Math.min(4, m.cells) / 4) / 2.4 * (hasTech(s, 'perfura2') ? 1.6 : 1);
+          // células com minério contam inteiras; esgotadas só rendem o resíduo
+          const ef = m.cells + (m.resid || 0) * JAZIDA_RESIDUO;
+          const rate = (m.cells ? 0.5 + 0.5 * Math.min(4, ef) / 4 : (0.5 + 0.5 * Math.min(4, m.resid || 0) / 4) * JAZIDA_RESIDUO) / 2.4 * (hasTech(s, 'perfura2') ? 1.6 : 1);
           b.prog = (b.prog || 0) + dt * sat * rate * nivelMul(b);
-          if (b.prog >= 1) { b.prog -= 1; invAdd(b.out, m.ore, 1); produced(s, { [m.ore]: 1 }); }
+          if (b.prog >= 1) {
+            b.prog -= 1; invAdd(b.out, m.ore, 1); produced(s, { [m.ore]: 1 });
+            if (m.lista?.length) { b.jc = ((b.jc || 0) + 1) % m.lista.length; extrair(s, world, m.lista[b.jc], 1); }
+          }
         }
         emit(s, world, b);
         break;

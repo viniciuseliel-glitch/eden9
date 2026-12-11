@@ -16,6 +16,7 @@ publicado no GitHub Pages e **instalável** (PWA: botão "Instalar" no menu inic
 - Texto do jogo em **português do Brasil**.
 - **O jogo é contínuo: nunca ter um "final" que encerra o jogo** (pedido do usuário). Depois do roteiro vêm metas infinitas (`gerarMeta` em `sim/story.js`).
 - Ajudantes: drones (`sim/bots.js`, construção `hangar`) e pet Lumi, com upgrades até o nível 5.
+- Jazidas se esgotam: `s.jz[célula]` = quanto já foi tirado; `capJazida(seed, i)` (data.js) dá 300–800; use `depositoEm`/`jazidaResto`/`extrair` (core.js), nunca `world.deposit` direto para saber se dá para coletar. Perfuratriz em jazida esgotada rende `JAZIDA_RESIDUO` (o jogo nunca trava).
 - Construções também melhoram até o nível 5 (`b.nv`; tabela `MELHORIA`, `nivelMul`, `nivelConsumo`, `melhoriaCusto` em `data.js`; ação `melhorar`).
 
 ## Multiplayer (pedido do usuário: servidor no minipc)
@@ -55,7 +56,7 @@ publicado no GitHub Pages e **instalável** (PWA: botão "Instalar" no menu inic
 ## Testar
 - Servidor local: `python -m http.server 5630 -d eden9` → http://localhost:5630 (config `eden9` em `.claude/launch.json`).
 - `?debug` mostra fps e libera `window.__eden` (state, sim, render). `?seed=123` força a semente. `?novo` ignora o save.
-- Testes (sem navegador): `node tests/sim.test.mjs`, `node tests/bots.test.mjs`, `node tests/metas.test.mjs`, `node tests/divisor.test.mjs`, `node tests/ruinas.test.mjs`, `node tests/nascer.test.mjs`, `node tests/melhoria.test.mjs`, `node tests/fluxo.test.mjs`, `node tests/estado.test.mjs`, `node servidor/teste.mjs`; ritmo/economia: `node tests/economia.mjs` (~30 s).
+- Testes (sem navegador): `node tests/sim.test.mjs`, `node tests/bots.test.mjs`, `node tests/metas.test.mjs`, `node tests/divisor.test.mjs`, `node tests/ruinas.test.mjs`, `node tests/nascer.test.mjs`, `node tests/melhoria.test.mjs`, `node tests/fluxo.test.mjs`, `node tests/estado.test.mjs`, `node tests/jazida.test.mjs`, `node servidor/teste.mjs`; ritmo/economia: `node tests/economia.mjs` (~30 s).
 - Várias abas no mesmo planeta: `?debug&auto=online&pid=ana&nome=Ana` (pid troca a identidade só para teste).
 
 ## Regras para agentes

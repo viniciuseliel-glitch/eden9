@@ -3,6 +3,7 @@
 // ruínas (apagadas depois de visitadas) e o alvo da missão. Toque/clique alterna entre perto e longe.
 import { BUILDINGS } from './data.js';
 import { BIOMES } from './world.js';
+import { jazidaResto } from './sim/core.js';
 
 export function createMinimapa(canvas, world) {
   const N = world.N;
@@ -12,8 +13,9 @@ export function createMinimapa(canvas, world) {
   const img = bctx.createImageData(N, N);
   let hMin = Infinity, hMax = -Infinity;
   for (let i = 0; i < N * N; i++) { const h = world.heights[i]; if (h < hMin) hMin = h; if (h > hMax) hMax = h; }
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x;
+  const esgotadas = new Set();
+  function pintar(i) {
+    const x = i % N, y = Math.floor(i / N);
     const bi = BIOMES[world.biome[i]] || BIOMES[0];
     const h = (world.heights[i] - hMin) / Math.max(1e-3, hMax - hMin);
     // relevo: luz vinda do noroeste
@@ -21,7 +23,7 @@ export function createMinimapa(canvas, world) {
     const hz = world.heights[Math.min(N - 1, y + 1) * N + x] - world.heights[i];
     let k = 0.75 + h * 0.35 - (hx + hz) * 0.18;
     let c = bi.cor;
-    const dep = world.deposit[i];
+    const dep = esgotadas.has(i) ? 0 : world.deposit[i];
     if (dep === 4) c = [0.7, 0.86, 0.95];
     else if (dep === 7) c = [0.9, 0.35, 0.12];
     else if (dep) c = [c[0] * 0.8 + 0.1, c[1] * 0.8 + 0.08, c[2] * 0.8 + 0.06];
@@ -32,13 +34,29 @@ export function createMinimapa(canvas, world) {
     img.data[i * 4 + 2] = Math.min(255, c[2] * 255 * k);
     img.data[i * 4 + 3] = 255;
   }
+  for (let i = 0; i < N * N; i++) pintar(i);
   bctx.putImageData(img, 0, 0);
 
   const ctx = canvas.getContext('2d');
   let raio = 32; // células mostradas do centro até a borda
   canvas.addEventListener('click', () => { raio = raio === 32 ? 70 : 32; });
 
+  // jazidas que acabaram somem do mapa (confere só as células mexidas, a cada ~2 s)
+  let jzT = 0;
+  function atualizaJazidas(state) {
+    const agora = performance.now();
+    if (agora - jzT < 2000 || !state.jz) return;
+    jzT = agora;
+    let mudou = false;
+    for (const k in state.jz) {
+      const i = +k;
+      if (!esgotadas.has(i) && jazidaResto(state, world, i) <= 0) { esgotadas.add(i); pintar(i); mudou = true; }
+    }
+    if (mudou) bctx.putImageData(img, 0, 0);
+  }
+
   function draw(state, me, yaw, others, alvo, myId) {
+    atualizaJazidas(state);
     const S = canvas.width, R = S / 2, esc = R / raio;
     ctx.save();
     ctx.clearRect(0, 0, S, S);

@@ -469,7 +469,10 @@ export class UI {
     }
     if (b.type === 'perfuratriz') {
       const m = sim.rt(s, this.w).meta[id];
-      html += `<div>Extraindo: <b>${m?.ore ? nomeItem(m.ore) : 'nada'}</b> (${m?.cells || 0} células de jazida)</div><div class="medidor"><i style="width:${(b.prog || 0) * 100}%"></i></div>`;
+      const resta = (m?.lista || []).reduce((t, i) => t + sim.jazidaResto(s, this.w, i), 0);
+      html += `<div>Extraindo: <b>${m?.ore ? nomeItem(m.ore) : 'nada'}</b> (${m?.cells || 0} células com minério${m?.resid ? `, ${m.resid} esgotada(s)` : ''})</div>`
+        + (m?.ore ? `<small style="opacity:.8">⛰ Resta na jazida: ~${resta} ${nomeItem(m.ore)}${m.cells === 0 ? ' — esgotada, só o resíduo' : ''}</small>` : '')
+        + `<div class="medidor"><i style="width:${(b.prog || 0) * 100}%"></i></div>`;
     }
     if (b.cur && RECIPES[b.cur]) html += `<div>Fazendo: ${RECIPES[b.cur].nome}</div><div class="medidor"><i style="width:${(b.prog || 0) * 100}%"></i></div>`;
     if (b.type === 'laboratorio') html += `<div>Dados: ${Math.floor(s.dados)}</div><div class="medidor"><i style="width:${(b.prog || 0) * 100}%"></i></div>`;

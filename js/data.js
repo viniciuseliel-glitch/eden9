@@ -44,6 +44,16 @@ export const CROPS = {
   fruta:  { nome: 'Fruta-vidro', tempo: 120, colheita: { frutavidro: 4, sem_fruta: 2 }, cor: '#8ff5ff' },
 };
 
+// Jazidas se esgotam: cada célula tem uma quantidade (300 a 800, fixa pela semente). Esgotada, não dá mais para
+// coletar à mão nem com drone; uma perfuratriz em cima ainda tira o resíduo, devagar (JAZIDA_RESIDUO da velocidade),
+// para o jogo nunca travar.
+export const JAZIDA_MIN = 300, JAZIDA_MAX = 800, JAZIDA_RESIDUO = 0.2;
+export function capJazida(seed, i) {
+  let h = (Math.imul(i ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(seed | 0, 0xc2b2ae35)) >>> 0;
+  h = (h ^ (h >>> 13)) >>> 0; h = Math.imul(h, 0x27d4eb2f) >>> 0; h = (h ^ (h >>> 15)) >>> 0;
+  return JAZIDA_MIN + Math.round((h % 1000) / 1000 * (JAZIDA_MAX - JAZIDA_MIN));
+}
+
 // Recursos do chão (jazidas). id → item gerado
 export const DEPOSITS = {
   1: { id: 'ferro', item: 'ferro_min', nome: 'Jazida de ferro', cor: '#a2512e' },
