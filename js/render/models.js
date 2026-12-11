@@ -634,6 +634,43 @@ export const MODELS = {
     };
   },
 
+  divisor(root, own) {
+    // plataforma baixa, rotor central e três setas (frente/direita/esquerda); a seta da última saída acende
+    const m = mats();
+    add(root, G.box(0.92, 0.12, 0.92), m.trim, 0, 0.06, 0);
+    add(root, G.box(0.7, 0.05, 0.7), m.dark, 0, 0.145, 0);
+    const rotor = new THREE.Group(); rotor.position.y = 0.2; root.add(rotor);
+    add(rotor, G.cyl(0.16, 0.16, 0.06, 10), m.orange, 0, 0, 0);
+    for (let i = 0; i < 3; i++) add(rotor, G.box(0.3, 0.04, 0.06), m.hull2, 0, 0.03, 0, 0, i * TAU / 3, 0);
+    const itemMat = own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+    const item = add(rotor, G.box(0.13, 0.13, 0.13), itemMat, 0, 0.12, 0);
+    item.visible = false; item.userData.dyn = true;
+    const seta = (x, z, ry) => {
+      const mt = own(glowMat(0x7fe8ff, 0.3, 0x0a2a33));
+      const g = new THREE.Group(); g.position.set(x, 0.17, z); g.rotation.y = ry; root.add(g);
+      add(g, G.box(0.16, 0.025, 0.05), mt, -0.02, 0, 0.045, 0, 0.6, 0);
+      add(g, G.box(0.16, 0.025, 0.05), mt, -0.02, 0, -0.045, 0, -0.6, 0);
+      return mt;
+    };
+    // local: frente = +x, rel 1 = +z, rel 3 = -z
+    const setas = { 0: seta(0.36, 0, 0), 1: seta(0, 0.36, -Math.PI / 2), 3: seta(0, -0.36, Math.PI / 2) };
+    const nivel = { 0: 0, 1: 0, 3: 0 };
+    let spin = 0;
+    return {
+      noLed: true, conn: null, out: true,
+      tick(I) {
+        const b = I.b, buf = b.buf || {};
+        const k = Object.keys(buf).find(i => buf[i] > 0);
+        item.visible = !!k;
+        if (k) itemMat.color.set(ITEMS[k]?.cor || '#cccccc');
+        spin = clamp(spin + (k ? 1 : -1) * I.dt * 3, 0, 1);
+        rotor.rotation.y += I.dt * 6 * spin;
+        if (b.ult != null && b.t != null && b.t < 0.05) nivel[(b.ult - b.rot + 4) % 4] = 1;
+        for (const r in setas) { nivel[r] = Math.max(0, nivel[r] - I.dt * 3); setas[r].emissiveIntensity = 0.3 + nivel[r] * 2.5; }
+      },
+    };
+  },
+
   armazem(root, own) {
     const m = mats();
     add(root, G.box(1.84, 0.1, 1.84), m.trim, 0, 0.05, 0);

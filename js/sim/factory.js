@@ -82,6 +82,20 @@ export function factoryTick(s, world, dt) {
         }
         break;
       }
+      case 'divisor': {
+        // 1 item a cada 0,2 s, alternando frente → direita → esquerda (pula saídas cheias ou sem destino)
+        b.t = (b.t || 0) + dt;
+        if (b.t < 0.2) break;
+        const k = Object.keys(b.buf).find(i => b.buf[i] > 0);
+        if (!k) { b.t = 0.2; break; }
+        const saidas = [b.rot, (b.rot + 1) % 4, (b.rot + 3) % 4];
+        for (let j = 0; j < 3; j++) {
+          const dir = saidas[((b.rr || 0) + j) % 3];
+          const [dx, dy] = DIRS[dir];
+          if (pushTo(s, world, b.x + dx, b.y + dy, dir, k)) { invAdd(b.buf, k, -1); b.rr = ((b.rr || 0) + j + 1) % 3; b.ult = dir; b.t = 0; break; }
+        }
+        break;
+      }
       case 'perfuratriz': {
         const m = r.meta[b.id];
         if (m?.ore && outCount(b) < 10 && !b.off) {

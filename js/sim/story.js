@@ -90,6 +90,8 @@ export function storyTick(s, world) {
       }
     }
   }
+  // saves antigos: quem já tinha esteira ganha o divisor (adicionado depois)
+  if (s.unlocked.includes('esteira') && !s.unlocked.includes('divisor')) s.unlocked.push('divisor');
   // VESTA reage ao que acontece
   const r = rt(s, world);
   const ev = (s.ev ||= {});

@@ -467,6 +467,7 @@ export function accepts(s, b, item, byHand = false) {
     case 'armazem': return storeTotal(b) < BUILDINGS.armazem.capacidade;
     case 'hangar': return storeTotal(b) < BUILDINGS.hangar.capacidade;
     case 'capsula': return storeTotal(b) < 300;
+    case 'divisor': return storeTotal(b) < 2;
     case 'fundicao': {
       const ok = Object.values(RECIPES).some(r => r.maq === 'fundicao' && (!r.tech || hasTech(s, r.tech)) && r.in[item]);
       return ok && (b.buf[item] || 0) < 12;

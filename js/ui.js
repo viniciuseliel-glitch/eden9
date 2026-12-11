@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const ICONES = {
   capsula: '🛸', solar: '☀️', turbina: '🌀', gerador_bio: '🔥', geotermico: '🌋', bateria: '🔋', poste: '🗼',
   oxigenador: '🫧', aquecedor: '♨️', habitat: '🏠', lampada: '💡', canteiro: '🌱', purificador: '💧',
-  perfuratriz: '⛏', fundicao: '🏭', montadora: '🦾', esteira: '➡️', armazem: '📦', laboratorio: '🔬', antena: '📡', hangar: '🛸',
+  perfuratriz: '⛏', fundicao: '🏭', montadora: '🦾', esteira: '➡️', divisor: '🔀', armazem: '📦', laboratorio: '🔬', antena: '📡', hangar: '🛸',
 };
 const fmt = (n) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
 const nomeItem = (k) => ITEMS[k]?.nome || k;
