@@ -78,7 +78,7 @@ export function storyTick(s, world) {
       reward(s, m.recompensa);
       pushLog(s, 'missao', `${m.meta ? 'Meta' : 'Missão'} cumprida: ${m.titulo}`);
       if (m.falaFim) pushLog(s, 'vesta', m.falaFim);
-      if (m.meta) { s.metaN++; s.meta = gerarMeta(s, world); }
+      if (m.meta) { if (m.pedido) s.stats.pedidos = (s.stats.pedidos || 0) + 1; s.metaN++; s.meta = gerarMeta(s, world); }
       else {
         s.mission++;
         const nx = MISSIONS[s.mission];
@@ -137,6 +137,16 @@ export function storyTick(s, world) {
   if (s.stats.ruins.length >= world.ruins.length) achieve(s, 'a_ruinas');
   if (Object.keys(s.bots || {}).length >= 6) achieve(s, 'a_drones');
   if (Object.values(s.pets || {}).some(p => Object.values(p.lv).some(v => v >= 5))) achieve(s, 'a_pet5');
+  if (s.tick % 10 === 0) { // as de longo prazo não precisam ser vistas a todo tick
+    if (Object.values(s.b).filter(b => b.type === 'divisor').length >= 5) achieve(s, 'a_divisor5');
+    if ((s.stats.produced.placa || 0) >= 1000) achieve(s, 'a_placa1000');
+    if ((s.metaN || 0) >= 10) achieve(s, 'a_metas10');
+    if ((s.metaN || 0) >= 50) achieve(s, 'a_metas50');
+    if ((s.stats.pedidos || 0) >= 10) achieve(s, 'a_pedidos10');
+    if (s.colonos >= 1000) achieve(s, 'a_colonos1000');
+    if (s.colonos >= COLONOS_TOTAL) achieve(s, 'a_colonos4000');
+    if ((s.terra || 0) >= 50) achieve(s, 'a_terra50');
+  }
 }
 
 // ------------------------------------------------------------------ metas infinitas

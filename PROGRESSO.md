@@ -48,6 +48,7 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [x] (eden-graficos) medido: na qualidade média (celular) 5 colonos = +32 draw calls (244 no total); na alta 10 colonos com sombra = +390 (PC aguenta). Colonos longe (neblina) não são desenhados nem animados. Merge só se um celular real sofrer
 - [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB (medido: base de 175 construções = 28 KB; não é urgente)
 - [x] (eden-historia) Ato II: metade das metas vira "Pedido de <colono>" com motivo (16 nomes, 16 motivos)
+- [x] (eden-evolucao) +8 conquistas de longo prazo (10/50 metas, 10 pedidos, 1000/4000 colonos, terraformação 50%, 5 divisores, 1000 placas)
 - [ ] (eden-historia) mais ruínas/diários dos Silentes (cada planeta tem 8 ruínas = 8 fragmentos; mais exige ruínas novas no world.js)
 - [x] (eden-graficos) esteiras fazem curva nas quinas (itens seguem o arco)
 - [x] (eden-fabrica) descarregador também liga máquina→máquina sem esteira (testado)

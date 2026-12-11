@@ -353,4 +353,12 @@ export const ACHIEVEMENTS = [
   { id: 'a_ruinas', nome: 'Arqueólogo', desc: 'Visite todas as ruínas.' },
   { id: 'a_drones', nome: 'Enxame', desc: 'Tenha 6 drones.' },
   { id: 'a_pet5', nome: 'Melhor amigo', desc: 'Leve um atributo do pet ao nível 5.' },
+  { id: 'a_divisor5', nome: 'Engenharia de tráfego', desc: 'Tenha 5 divisores de esteira.' },
+  { id: 'a_placa1000', nome: 'Indústria pesada', desc: 'Produza 1000 placas.' },
+  { id: 'a_metas10', nome: 'Colônia em marcha', desc: 'Cumpra 10 metas da Arca.' },
+  { id: 'a_pedidos10', nome: 'Vizinho querido', desc: 'Atenda 10 pedidos dos colonos.' },
+  { id: 'a_colonos1000', nome: 'Cidade', desc: 'Acorde 1000 colonos.' },
+  { id: 'a_colonos4000', nome: 'A Arca está vazia', desc: 'Acorde todos os colonos.' },
+  { id: 'a_metas50', nome: 'Lenda de Éden', desc: 'Cumpra 50 metas da Arca.' },
+  { id: 'a_terra50', nome: 'Jardim de um planeta', desc: 'Leve a terraformação a 50%.' },
 ];
