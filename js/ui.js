@@ -97,6 +97,7 @@ export class UI {
   quadro(dt, recurso) {
     const s = this.s, p = this.me;
     if (!p) return;
+    this.amostraProducao(s);
     // barras
     const cores = { o2: '#5ff3ff', food: '#ffb347', water: '#3aa8ff', heat: '#ff7a4d', health: '#ff5a6a' };
     document.querySelectorAll('.barra').forEach(el => {
@@ -321,6 +322,23 @@ export class UI {
     return ['Pesquisa', html];
   }
 
+  // produção por minuto: amostras de stats.produced a cada 5 s de jogo, janela de ~1 min
+  amostraProducao(s) {
+    const am = (this.prodAm ||= []);
+    const ult = am[am.length - 1];
+    if (ult && s.time < ult.t) am.length = 0; // trocou de planeta / carregou save
+    if (ult && s.time - ult.t < 5) return;
+    am.push({ t: s.time, p: { ...s.stats.produced } });
+    while (am.length > 2 && s.time - am[1].t >= 60) am.shift();
+  }
+  producaoPorMinuto() {
+    const am = this.prodAm || [];
+    if (am.length < 2) return [];
+    const a = am[0], b = am[am.length - 1], dt = b.t - a.t;
+    if (dt < 10) return [];
+    return Object.keys(b.p).map(k => [k, ((b.p[k] || 0) - (a.p[k] || 0)) / dt * 60]).filter(([, v]) => v > 0.05).sort((x, y) => y[1] - x[1]);
+  }
+
   pDiario() {
     const s = this.s;
     let html = '';
@@ -330,6 +348,11 @@ export class UI {
       const [a, b] = this.sim.missionProgress(s, this.w, mi);
       html += `<div class="sec">${mi.meta ? 'Meta atual' : 'Missão atual'}</div><div class="cartao"><div class="ic">🎯</div><div class="tx"><b>${mi.titulo}</b><small>${mi.texto}</small><small>${Math.min(a, b)} / ${b}</small></div></div>`;
     }
+    const prod = this.producaoPorMinuto();
+    html += `<div class="sec">Produção da base (por minuto)</div>`;
+    html += prod.length
+      ? '<div class="prod">' + prod.slice(0, 12).map(([k, v]) => `<span><i style="background:${ITEMS[k]?.cor || '#ccc'}"></i>${nomeItem(k)} <b>${v >= 10 ? Math.round(v) : v.toFixed(1)}</b></span>`).join('') + '</div>'
+      : '<div class="log-item" style="opacity:.6">Nada sendo produzido agora. Máquinas, perfuratrizes e canteiros aparecem aqui.</div>';
     html += `<div class="sec">Missões cumpridas (${Math.min(s.mission, MISSIONS.length)})</div>`;
     html += MISSIONS.slice(0, s.mission).reverse().map(m => `<div class="log-item">✔ ${m.titulo}</div>`).join('');
     html += `<div class="sec">Conquistas (${s.ach.length}/${ACHIEVEMENTS.length})</div>`;

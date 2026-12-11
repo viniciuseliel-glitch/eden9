@@ -188,3 +188,8 @@ body.toque #joystick { display: block; }
   #minimapa { width: 96px; height: 96px; top: calc(112px + var(--sa-t)); }
   body.modo-fio #minimapa { display: none; }
 }
+/* produção por minuto (Diário) */
+.prod { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.prod span { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 4px 8px; font-size: 13px; }
+.prod i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.prod b { color: var(--ciano); }
