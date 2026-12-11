@@ -31,18 +31,20 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [x] (eden-graficos) drones e Lumi na cena (ajudantes-cena.js), luz do Lumi à noite; colonos acordados andando pela base (colonos.js)
 - [x] (eden-historia) VESTA comenta cada manhã (VESTA_MANHA), 1º drone, 3 drones, Lumi, drone sem bateria; falas não repetem
 
+- [x] (eden-rede) reconexão testada (headless no servidor do minipc): conexão derrubada volta em ~2,5 s; rede fora 6 s continua funcionando
+- [x] (eden-graficos) tempestade jogável (névoa relativa à câmera), lâmpadas à noite conferidas, lanterna mais suave
+- [x] (eden-mobile) seta-guia da missão; barra do cabo compacta no celular; corte de fio testado com toque; qualidade baixa sozinha se ficar < 28 fps por 6 s; animação de carregar ao pegar/guardar; caixa de Novidades; README com capturas
+
 ## Em andamento
 - [ ] (eden-evolucao) tests/economia.mjs + balanceamento de custos/ritmo (subagente; só mexe em data.js, gerarMeta e o teste)
 
 ## Pendente
 - [ ] (eden-mobile) testar num celular de verdade (no Chrome headless 375×812 com toque: 60 fps, falas embaixo, missão livre)
 - [ ] (eden-graficos) drones/colonos custam ~45 draw calls cada: se o celular sofrer, juntar peças (merge) nos modelos
-- [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB; reconexão automática testada derrubando a rede
+- [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB
 - [ ] (eden-evolucao) simular economia (tempo até cada missão) e ajustar custos; ritmo das metas infinitas
 - [ ] (eden-historia) mais diários dos Silentes, Ato II (colonos descendo, pedidos deles), falas da VESTA sobre drones e pet
 - [ ] (eden-fabrica) divisor/filtro de esteira, esteira com curva visual, descarregador de armazém
-- [ ] (eden-graficos) tempestade visual mais forte
-- [ ] (eden-mobile) animação de "carregar" (já existe no personagem) quando a mochila está cheia/carregando itens
 
 ## Registro
 - 2026-12-10 ~22h: início; limite de uso atingido depois de data.js/world.js.
