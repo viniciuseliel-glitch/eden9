@@ -33,3 +33,18 @@ console.log(ok2 ? 'divisor ok' : 'FALHA divisor', a, b2, c); if (!ok2) process.e
   console.log(ok3 ? 'descarregador ok' : 'FALHA descarregador', JSON.stringify(arm.buf), naEsteira.length);
   if (!ok3) process.exit(1);
 }
+
+// ---- descarregador entre duas construções (sem esteira): armazém → descarregador → armazém
+{
+  const Y3 = Y + 16;
+  let X3 = 60;
+  for (; X3 < 150; X3++) { let livre = true; for (let dx = -3; dx <= 4; dx++) for (let dy = -2; dy <= 3; dy++) if (!sim.canPlace(s, w, 'esteira', X3 + dx, Y3 + dy, 0).ok) livre = false; if (livre) break; }
+  p.inv.placa = 10; p.inv.ferro = 100; p.inv.engrenagem = 5;
+  ok('armazem', X3 - 2, Y3, 0); ok('descarregador', X3, Y3, 0); ok('armazem', X3 + 1, Y3, 0);
+  const a1 = B(X3 - 2, Y3), a2 = B(X3 + 1, Y3);
+  a1.buf = { ferro: 6 };
+  for (let t = 0; t < 60; t++) sim.step(s, w);
+  const ok4 = (a2.buf.ferro || 0) === 6 && !(a1.buf.ferro > 0);
+  console.log(ok4 ? 'descarregador direto ok' : 'FALHA descarregador direto', JSON.stringify(a1.buf), JSON.stringify(a2.buf));
+  if (!ok4) process.exit(1);
+}

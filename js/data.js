@@ -113,7 +113,7 @@ export const BUILDINGS = {
   divisor:     { nome: 'Divisor de esteira', w: 1, h: 1, cat: 'logistica', conn: false, power: 0, cost: { ferro: 3, engrenagem: 1 },
                  desc: 'Recebe itens de uma esteira e reparte entre frente, esquerda e direita, alternando.' },
   descarregador: { nome: 'Descarregador', w: 1, h: 1, cat: 'logistica', conn: false, power: 0, cost: { ferro: 4, engrenagem: 2 },
-                 desc: 'Tira itens do armazém, cápsula ou máquina atrás dele e põe na esteira da frente. Toque nele para escolher um filtro.' },
+                 desc: 'Tira itens do armazém, cápsula ou máquina atrás dele e põe na esteira ou máquina da frente. Toque nele para escolher um filtro.' },
   armazem:     { nome: 'Armazém', w: 2, h: 2, cat: 'logistica', conn: false, power: 0, capacidade: 600, cost: { ferro: 6, placa: 2 },
                  desc: 'Guarda 600 itens. Recebe de esteiras. Construções usam o que está nele.' },
   hangar:      { nome: 'Hangar de drones', w: 2, h: 2, cat: 'logistica', conn: true, power: -2, capacidade: 200, cost: { placa: 12, circuito: 4, engrenagem: 6 },
