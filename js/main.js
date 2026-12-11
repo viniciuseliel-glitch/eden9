@@ -321,7 +321,7 @@ function atualizaSeta(dt) {
   if (!a || !longe || G.mode === 'build' || !$('painel').classList.contains('oculto')) { el.classList.add('oculto'); return; }
   const w = G.sess.world;
   const p = G.R.toScreen(a.x, w.heightAt(a.x, a.z) + 1.6, a.z);
-  const W = innerWidth, H = innerHeight, mx = 46, top = 120, bot = 150;
+  const W = innerWidth, H = innerHeight, mx = Math.min(90, W * 0.2), top = 120, bot = 150;
   const dentro = p.visible && p.x > mx && p.x < W - mx && p.y > top && p.y < H - bot;
   const dist = Math.round(Math.hypot(a.x - G.me.x, a.z - G.me.z));
   el.classList.remove('oculto');

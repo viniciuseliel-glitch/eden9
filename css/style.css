@@ -139,7 +139,11 @@ body.toque #joystick { display: block; }
 #barra-cabo > button.ativo { background: #1f6f7a; border-color: #5fe0d0; }
 #barra-cabo #cabo-cortar.ativo { background: #8a2a2a; border-color: #ff8a7a; }
 #cabo-dica { font-size: 12px; opacity: 0.85; max-width: 30vw; }
-@media (max-width: 600px) { #cabo-dica { display: none; } }
+@media (max-width: 600px) {
+  #cabo-dica, #barra-cabo span { display: none; }
+  #barra-cabo { left: auto; right: 8px; transform: none; bottom: auto; top: calc(112px + var(--sa-t)); padding: 4px; gap: 4px; }
+  #barra-cabo > button { width: 40px; height: 40px; min-width: 0; padding: 0; border-radius: 50%; font-size: 18px; }
+}
 #debug { position: absolute; left: 8px; bottom: calc(70px + var(--sa-b)); font: 11px monospace; background: rgba(0,0,0,0.6); padding: 4px 6px; border-radius: 6px; pointer-events: none; white-space: pre; }
 
 @media (max-width: 600px) {
