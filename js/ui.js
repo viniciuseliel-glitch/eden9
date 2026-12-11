@@ -1,11 +1,12 @@
 // HUD, painéis e mensagens do ÉDEN-9.
 import { BUILDINGS, BUILD_CATS, ITEMS, RECIPES, TECHS, MISSIONS, CROPS, ACHIEVEMENTS, COLONOS_TOTAL, BOTS, BOT_ATTRS, PET_ATTRS, MAX_NIVEL, botUpgradeCost, petUpgradeCost } from './data.js';
+import { DIRS, buildingAt } from './sim/core.js';
 
 const $ = (id) => document.getElementById(id);
 const ICONES = {
   capsula: '🛸', solar: '☀️', turbina: '🌀', gerador_bio: '🔥', geotermico: '🌋', bateria: '🔋', poste: '🗼',
   oxigenador: '🫧', aquecedor: '♨️', habitat: '🏠', lampada: '💡', canteiro: '🌱', purificador: '💧',
-  perfuratriz: '⛏', fundicao: '🏭', montadora: '🦾', esteira: '➡️', divisor: '🔀', armazem: '📦', laboratorio: '🔬', antena: '📡', hangar: '🛸',
+  perfuratriz: '⛏', fundicao: '🏭', montadora: '🦾', esteira: '➡️', divisor: '🔀', descarregador: '📤', armazem: '📦', laboratorio: '🔬', antena: '📡', hangar: '🛸',
 };
 const fmt = (n) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
 const nomeItem = (k) => ITEMS[k]?.nome || k;
@@ -409,6 +410,14 @@ export class UI {
     const p = this.me;
     const aceitos = Object.keys(p.inv).filter(k => p.inv[k] > 0 && sim.accepts(s, b, k, true));
     if (aceitos.length) html += `<div class="sec">Colocar da mochila</div><div class="itens">${aceitos.map(k => `<div class="item" data-por="${k}">${bola(k)}<b>${p.inv[k]}</b>${nomeItem(k)}</div>`).join('')}</div>`;
+    if (b.type === 'descarregador') {
+      const [dx, dy] = DIRS[b.rot];
+      const src = buildingAt(s, this.w, b.x - dx, b.y - dy);
+      const de = src ? (src.type === 'armazem' || src.type === 'capsula' || src.type === 'hangar' ? src.buf : src.out) || {} : {};
+      html += `<div>${src && src !== b ? `Tirando de: ${ICONES[src.type] || ''} ${BUILDINGS[src.type].nome}` : '<span style="color:#ffb347">Nada atrás dele: coloque-o encostado num armazém ou máquina, com a seta para a esteira.</span>'}</div>`;
+      const op = ['', ...new Set([...(b.filtro ? [b.filtro] : []), ...Object.keys(de).filter(k => de[k] > 0)])].slice(0, 16);
+      html += '<div class="sec">Filtro</div><div class="abas">' + op.map(k => `<button data-filtro="${k}" class="${(b.filtro || '') === k ? 'ativo' : ''}">${k ? nomeItem(k) : 'Qualquer'}</button>`).join('') + '</div>';
+    }
     // fios ligados
     const meus = d.conn ? (s.cables || []).filter(c => c.a === b.id || c.b === b.id) : [];
     if (meus.length) {
@@ -462,7 +471,7 @@ export class UI {
 
   // ------------------------------------------------------------ cliques nos painéis
   async cliquePainel(e) {
-    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-cortar],[data-cortar-modo],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar]');
+    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-cortar],[data-cortar-modo],[data-filtro],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar]');
     if (!t) return;
     const ds = t.dataset, act = this.d.act, a = this.d.audio;
     a.play('clique');
@@ -503,6 +512,7 @@ export class UI {
     else if (ds.petUp) { const r = await act({ k: 'pet_up', attr: ds.petUp }); if (r.ok) { a.play('pesquisa'); this.aviso('Lumi ficou mais forte!', 'ganho'); } }
     else if (ds.botAbrir) this.botAberto = this.botAberto === +ds.botAbrir ? null : +ds.botAbrir;
     else if (ds.botUp) { const [bid, attr] = ds.botUp.split(':'); const r = await act({ k: 'bot_up', id: +bid, attr }); if (r.ok) a.play('pesquisa'); }
+    else if (ds.filtro !== undefined) await act({ k: 'filtro', id, item: ds.filtro || null });
     else if (ds.botFiltro) { const [bid, item] = ds.botFiltro.split(':'); await act({ k: 'bot_filtro', id: +bid, item: item || null }); }
     else if (ds.botCriar) { const r = await act({ k: 'bot_criar', h: id, tipo: ds.botCriar }); if (r.ok) { a.play('construir'); this.aviso('Drone pronto!', 'ganho'); } }
     else if (ds.ligar) await act({ k: 'toggle', id: +ds.ligar });

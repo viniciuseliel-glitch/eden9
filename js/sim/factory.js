@@ -82,6 +82,22 @@ export function factoryTick(s, world, dt) {
         }
         break;
       }
+      case 'descarregador': {
+        // 1 item a cada 0,3 s: da construção atrás (estoque → buf; máquina → out) para a frente
+        b.t = (b.t || 0) + dt;
+        if (b.t < 0.3) break;
+        b.t = 0.3;
+        const [dx, dy] = DIRS[b.rot];
+        const src = buildingAt(s, world, b.x - dx, b.y - dy);
+        if (!src || src === b || src.type === 'esteira' || src.type === 'descarregador' || src.type === 'divisor') break;
+        const estoque = src.type === 'armazem' || src.type === 'capsula' || src.type === 'hangar';
+        const de = estoque ? src.buf : src.out;
+        if (!de) break;
+        const k = b.filtro ? ((de[b.filtro] || 0) > 0 ? b.filtro : null) : Object.keys(de).find(i => de[i] > 0);
+        if (!k) break;
+        if (pushTo(s, world, b.x + dx, b.y + dy, b.rot, k)) { invAdd(de, k, -1); b.t = 0; b.ult = k; }
+        break;
+      }
       case 'divisor': {
         // 1 item a cada 0,2 s, alternando frente → direita → esquerda (pula saídas cheias ou sem destino)
         b.t = (b.t || 0) + dt;

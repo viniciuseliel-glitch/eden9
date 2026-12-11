@@ -634,6 +634,39 @@ export const MODELS = {
     };
   },
 
+  descarregador(root, own) {
+    // braço que pega atrás (-x) e solta na frente (+x); a garra leva um cubo da cor do item
+    const m = mats();
+    add(root, G.box(0.9, 0.12, 0.7), m.trim, 0, 0.06, 0);
+    add(root, G.box(0.7, 0.06, 0.5), m.dark, 0.05, 0.15, 0);
+    add(root, G.cyl(0.13, 0.17, 0.22, 10), m.orange, 0, 0.29, 0);
+    const piv = new THREE.Group(); piv.position.y = 0.42; root.add(piv);
+    add(piv, G.cyl(0.07, 0.07, 0.14, 8), m.hull2, 0, 0, 0, Math.PI / 2, 0, 0);
+    const braco = new THREE.Group(); piv.add(braco);
+    add(braco, G.box(0.42, 0.06, 0.08), m.hull, 0.2, 0, 0);
+    add(braco, G.box(0.05, 0.14, 0.12), m.dark, 0.42, -0.06, 0);
+    const itemMat = own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }));
+    const item = add(braco, G.box(0.11, 0.11, 0.11), itemMat, 0.42, -0.17, 0);
+    item.visible = false; item.userData.dyn = true;
+    const filtroMat = own(glowMat(0x7fe8ff, 0.4, 0x0a2a33));
+    add(root, G.box(0.08, 0.04, 0.3), filtroMat, -0.38, 0.14, 0);
+    let fase = 1, ultT = 9;
+    return {
+      noLed: true, conn: null, out: true,
+      tick(I) {
+        const b = I.b;
+        if (b.t != null && b.t < ultT && b.ult) { fase = 0; itemMat.color.set(ITEMS[b.ult]?.cor || '#cccccc'); }
+        ultT = b.t ?? 9;
+        fase = Math.min(1, fase + I.dt * 3.2);
+        // 0 → pegou atrás; 1 → soltou na frente
+        braco.rotation.y = Math.PI * (1 - fase);
+        braco.position.y = Math.sin(fase * Math.PI) * 0.06;
+        item.visible = fase < 0.95;
+        filtroMat.emissive.set(b.filtro ? (ITEMS[b.filtro]?.cor || '#7fe8ff') : '#7fe8ff');
+      },
+    };
+  },
+
   divisor(root, own) {
     // plataforma baixa, rotor central e três setas (frente/direita/esquerda); a seta da última saída acende
     const m = mats();

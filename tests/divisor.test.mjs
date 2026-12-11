@@ -16,3 +16,20 @@ const cnt = (b) => b.items.length;
 const a = cnt(B(X + 1, Y)), b2 = cnt(B(X, Y + 1)), c = cnt(B(X, Y - 1));
 const ok2 = a >= 2 && b2 >= 2 && c >= 2 && Math.max(a, b2, c) - Math.min(a, b2, c) <= 1;
 console.log(ok2 ? 'divisor ok' : 'FALHA divisor', a, b2, c); if (!ok2) process.exit(1);
+
+// ---- descarregador: armazém → esteira, com filtro
+{
+  const Y2 = Y + 8;
+  let X2 = 60;
+  for (; X2 < 150; X2++) { let livre = true; for (let dx = -3; dx <= 4; dx++) for (let dy = -2; dy <= 2; dy++) if (!sim.canPlace(s, w, 'esteira', X2 + dx, Y2 + dy, 0).ok) livre = false; if (livre) break; }
+  p.inv.placa = 10; p.inv.engrenagem = 5; p.inv.ferro = 100; s.unlocked.push('armazem', 'descarregador');
+  ok('armazem', X2 - 2, Y2, 0); ok('descarregador', X2, Y2, 0); ok('esteira', X2 + 1, Y2, 0); ok('esteira', X2 + 2, Y2, 0); ok('esteira', X2 + 3, Y2, 0);
+  const arm = B(X2 - 2, Y2), des = B(X2, Y2);
+  arm.buf = { cobre_min: 5, quartzo: 5 };
+  sim.applyAction(s, w, pid, { k: 'filtro', id: des.id, item: 'quartzo' }, T);
+  for (let t = 0; t < 100; t++) sim.step(s, w);
+  const naEsteira = [B(X2 + 1, Y2), B(X2 + 2, Y2), B(X2 + 3, Y2)].flatMap(b => b.items.map(i => i.i));
+  const ok3 = (arm.buf.quartzo || 0) < 5 && (arm.buf.cobre_min || 0) === 5 && naEsteira.length > 0 && naEsteira.every(i => i === 'quartzo');
+  console.log(ok3 ? 'descarregador ok' : 'FALHA descarregador', JSON.stringify(arm.buf), naEsteira.length);
+  if (!ok3) process.exit(1);
+}

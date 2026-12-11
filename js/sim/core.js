@@ -434,6 +434,12 @@ export function applyAction(s, world, pid, a, opt = {}) {
     }
     case 'bot_criar': return HOOKS.criarBot(s, world, p, num(a.h), String(a.tipo));
     case 'bot_up': return HOOKS.upgradeBot(s, p, num(a.id), String(a.attr));
+    case 'filtro': {
+      const b = s.b[num(a.id)];
+      if (!b || b.type !== 'descarregador') return { ok: false };
+      b.filtro = a.item && ITEMS[a.item] ? String(a.item) : null;
+      return { ok: true };
+    }
     case 'bot_filtro': {
       const b = s.bots?.[num(a.id)];
       if (!b || b.tipo !== 'coletor') return { ok: false };
