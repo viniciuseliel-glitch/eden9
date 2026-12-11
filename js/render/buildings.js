@@ -7,7 +7,7 @@ import { U, TAU, clamp, G, TEX, std, bake } from './common.js';
 import { MODELS, mats } from './models.js';
 import { updateCropMaterials } from './crops.js';
 
-const OUT_TYPES = new Set(['perfuratriz', 'fundicao', 'purificador', 'montadora', 'canteiro']);
+const OUT_TYPES = new Set(['perfuratriz', 'fundicao', 'purificador', 'montadora', 'canteiro', 'descarregador', 'divisor']);
 const GEN_TYPES = new Set(['solar', 'turbina', 'gerador_bio', 'geotermico']);
 const ROT_Y = (rot) => -rot * Math.PI / 2;
 
