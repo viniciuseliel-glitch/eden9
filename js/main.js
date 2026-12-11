@@ -16,7 +16,7 @@ if (isTouch) document.body.classList.add('toque');
 
 // ------------------------------------------------------------------ estado do cliente
 const G = {
-  sess: null, R: null, ui: null,
+  sess: null, R: null, ui: null, t: 0,
   me: { x: 0, z: 0, rot: 0, moving: false, vx: 0, vz: 0 },
   others: {},                 // id → {x,z,rot,mv} interpolados
   cam: { yaw: Math.PI * 0.25, dist: isTouch ? 20 : 24, yawT: Math.PI * 0.25, distT: isTouch ? 20 : 24 },
@@ -73,6 +73,21 @@ function qualidadeInicial() {
   if (salva) return salva;
   if (isTouch) return (navigator.hardwareConcurrency || 4) >= 8 ? 'media' : 'baixa';
   return 'alta';
+}
+
+// Se o jogador não escolheu a qualidade, baixa um nível quando passa 6 s seguidos abaixo de 28 fps
+// (só com a aba visível e depois de 10 s de jogo, para não pegar o carregamento).
+let lentoS = 0;
+function ajusteAutomatico() {
+  if (!G.R || !G.sess || document.hidden || G.t < 10) { lentoS = 0; return; }
+  if (localStorage.getItem('eden9-qualidade')) return;
+  lentoS = G.fps < 28 ? lentoS + 1 : 0;
+  if (lentoS < 6) return;
+  lentoS = 0;
+  const prox = { alta: 'media', media: 'baixa' }[G.R.quality];
+  if (!prox) return;
+  G.R.setQuality(prox);
+  G.ui.aviso(`Gráficos ajustados para "${prox === 'media' ? 'média' : 'baixa'}" para o jogo ficar mais fluido. Dá para mudar no menu.`);
 }
 
 function comecar(sess) {
@@ -572,7 +587,7 @@ function laco(t) {
   const dt = Math.min(0.1, (t - ultimo) / 1000);
   ultimo = t;
   fpsAcc += dt; fpsN++;
-  if (fpsAcc > 1) { G.fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+  if (fpsAcc > 1) { G.fps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; ajusteAutomatico(); }
   if (!G.sess || !G.sess.state || !G.R) return;
   G.t += dt;
   moverJogador(dt);
