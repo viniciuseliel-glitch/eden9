@@ -47,7 +47,7 @@ export class UI {
   log(e) {
     if (e.kind === 'pet' && e.por && e.por !== this.G.sess.myId) return; // achados do pet só para o dono
     if (e.n) { this.vistos ||= new Set(); if (this.vistos.has(e.n)) return; this.vistos.add(e.n); } // não repetir a mesma fala
-    const tipos = { vesta: 'VESTA', diario: 'Silentes', alerta: 'Alerta', conquista: '🏆', missao: '✔', info: '•', marco: '★', pet: '🐾' };
+    const tipos = { vesta: 'VESTA', diario: 'Silentes', alerta: 'Alerta', conquista: '🏆', missao: '✔', info: '•', marco: '★', pet: '🐾', colono: '🧑‍🚀' };
     const el = document.createElement('div');
     el.className = 'fala ' + e.kind;
     el.innerHTML = `<b>${tipos[e.kind] || ''}</b>${escapar(e.text)}`;
@@ -62,7 +62,7 @@ export class UI {
     else if (e.kind === 'alerta') a.play('alarme');
     else if (e.kind === 'diario') a.play('pesquisa');
     else if (e.kind === 'marco') a.play('conquista');
-    else if (e.kind === 'pet') a.play('colheita');
+    else if (e.kind === 'pet' || e.kind === 'colono') a.play('colheita');
   }
 
   aviso(txt, tipo = '') {

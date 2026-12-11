@@ -76,6 +76,8 @@ input { font: inherit; color: var(--texto); background: rgba(0, 0, 0, 0.35); bor
 .fala.conquista { border-color: #ffd34d; }
 .fala.conquista b, .fala.marco b { color: #ffd34d; }
 .fala.marco { border-color: #ffd34d; }
+.fala.colono { border-color: rgba(140, 255, 160, 0.6); }
+.fala.colono b { color: #9dffb0; }
 .fala.sai { animation: sai 0.5s forwards; }
 @keyframes entra { from { opacity: 0; transform: translateY(-10px); } }
 @keyframes sai { to { opacity: 0; transform: translateY(-10px); } }

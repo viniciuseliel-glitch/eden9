@@ -264,6 +264,15 @@ export const PEDIDOS = {
   ],
 };
 
+export const AGRADECIMENTOS = [
+  'Obrigado! Você não faz ideia do quanto isso ajudou.',
+  'Perfeito. Vou contar para todo mundo que foi você.',
+  'Eu sabia que podia contar com você. Bom, eu esperava.',
+  'Valeu! Te devo uma batata-rubra. Das grandes.',
+  'Isso! Agora sim dá para trabalhar.',
+  'As crianças vão fazer um desenho para você. Prepare a parede.',
+];
+
 export const META_FALAS = [
   'Mais uma cápsula desceu. Os colonos estão olhando para o céu roxo sem acreditar.',
   'A Arca pediu mais. Ela sempre pede mais. Eu gosto disso nela.',

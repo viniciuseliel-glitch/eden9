@@ -1,5 +1,5 @@
 // Missões, recompensas, ruínas dos Silentes e conquistas.
-import { VESTA_MANHA, MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS, BUILDINGS, COLONOS_NOMES, PEDIDOS } from '../data.js';
+import { VESTA_MANHA, MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS, BUILDINGS, COLONOS_NOMES, PEDIDOS, AGRADECIMENTOS } from '../data.js';
 import { rt, pushLog, invAdd, dayNumber, isDark, sunLevel, rand, hasTech } from './core.js';
 
 // missão atual: roteiro (MISSIONS) e, depois dele, metas infinitas geradas (s.meta)
@@ -77,7 +77,8 @@ export function storyTick(s, world) {
     if (a >= b) {
       reward(s, m.recompensa);
       pushLog(s, 'missao', `${m.meta ? 'Meta' : 'Missão'} cumprida: ${m.titulo}`);
-      if (m.falaFim) pushLog(s, 'vesta', m.falaFim);
+      if (m.pedido) pushLog(s, 'colono', `${m.pedido}: “${AGRADECIMENTOS[(s.metaN || 0) % AGRADECIMENTOS.length]}”`);
+      else if (m.falaFim) pushLog(s, 'vesta', m.falaFim);
       if (m.meta) { if (m.pedido) s.stats.pedidos = (s.stats.pedidos || 0) + 1; s.metaN++; s.meta = gerarMeta(s, world); }
       else {
         s.mission++;
