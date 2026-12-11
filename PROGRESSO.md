@@ -35,19 +35,24 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [x] (eden-graficos) tempestade jogável (névoa relativa à câmera), lâmpadas à noite conferidas, lanterna mais suave
 - [x] (eden-mobile) seta-guia da missão; barra do cabo compacta no celular; corte de fio testado com toque; qualidade baixa sozinha se ficar < 28 fps por 6 s; animação de carregar ao pegar/guardar; caixa de Novidades; README com capturas
 
+- [x] (eden-mobile) minimapa redondo que gira com a câmera (js/minimapa.js): biomas, construções, ruínas, alvo da missão, outros jogadores
+- [x] (eden-evolucao) economia com jogador simulado (`node tests/economia.mjs`): Ato I ~2–2,4 h (era ~3 h), metas ~6 min no começo; m6 = construir e ligar bateria; terraformação nunca passa de 100%
+- [x] (eden-fabrica) entregador deixa reserva de 12 itens na base; VESTA avisa canteiro sem água
+- [x] (eden-fabrica) divisor de esteira 🔀 e descarregador 📤 com filtro — `node tests/divisor.test.mjs`
+- [x] (eden-historia) +12 falas de metas, +6 manhãs da VESTA; diários dos Silentes em ordem de visita
+
 ## Em andamento
-- [ ] (eden-evolucao) tests/economia.mjs + balanceamento de custos/ritmo (subagente; só mexe em data.js, gerarMeta e o teste)
 
 ## Pendente
 - [ ] (eden-mobile) testar num celular de verdade (no Chrome headless 375×812 com toque: 60 fps, falas embaixo, missão livre)
 - [ ] (eden-graficos) drones/colonos custam ~45 draw calls cada: se o celular sofrer, juntar peças (merge) nos modelos
 - [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB
-- [ ] (eden-evolucao) simular economia (tempo até cada missão) e ajustar custos; ritmo das metas infinitas
 - [ ] (eden-historia) mais diários dos Silentes, Ato II (colonos descendo, pedidos deles), falas da VESTA sobre drones e pet
-- [ ] (eden-fabrica) divisor/filtro de esteira, esteira com curva visual, descarregador de armazém
+- [ ] (eden-fabrica) esteira com curva visual; inserter entre máquinas sem esteira
 
 ## Registro
 - 2026-12-10 ~22h: início; limite de uso atingido depois de data.js/world.js.
 - 2026-12-10 23:20–23:40: pedido de multiplayer com servidor no minipc. Simulação + servidor + cliente; servidor no ar.
 - 2026-12-11 00:15–03:35: gráficos e áudio prontos (subagentes). Usuário pediu jogo sem final → metas infinitas. Pediu agente de personagens → criado e trabalhando. Pediu bots/pets com upgrades → drones e Lumi na simulação + painéis. Testado no navegador (offline e 2 abas online). Publicado no GitHub Pages; servidor atualizado no minipc.
 - 2026-12-11 00:40–04:50: usuário pediu modo de remover fio → feito. Personagem novo, drones, Lumi e colonos na tela. Versões 0.2.1 → 0.3.1 publicadas; servidor reinstalado. Pausa por limite de uso ~01:30–04:20.
+- 2026-12-11 04:50–05:00: minimapa (0.4.0), economia balanceada pelo subagente (0.4.1), reserva dos drones e aviso de água (0.4.2), divisor (0.5.0), descarregador (0.5.1). Servidor reinstalado a cada mudança de simulação; Pages conferido.
