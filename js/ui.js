@@ -165,6 +165,7 @@ export class UI {
     if (box.dataset.k === chave) return;
     box.dataset.k = chave;
     box.innerHTML = '';
+    document.body.classList.toggle('com-acao', !!recurso); // no celular as falas sobem para não ficar sob o botão
     if (recurso) {
       const b = document.createElement('button');
       b.innerHTML = `⛏ Coletar<br><small>${escapar(recurso.nome)}</small>`;

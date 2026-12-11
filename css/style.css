@@ -153,6 +153,7 @@ body.toque #joystick { display: block; }
   #missao { top: calc(112px + var(--sa-t)); font-size: 12px; max-width: 54vw; }
   #falas { width: calc(100vw - 16px); left: 8px; transform: none; top: auto; bottom: calc(84px + var(--sa-b)); flex-direction: column-reverse; }
   body.toque #falas { left: 156px; width: calc(100vw - 164px); bottom: calc(96px + var(--sa-b)); }
+  body.toque.com-acao #falas { bottom: calc(164px + var(--sa-b)); }
   #avisos { bottom: auto; top: 42%; }
   .fala { font-size: 13px; }
   #barra-inf button { min-width: 52px; font-size: 10px; }
