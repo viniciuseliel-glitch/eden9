@@ -1,0 +1,6 @@
+.sessao-ativa
+node_modules/
+servidor/node_modules/
+dados/
+tests/capturas/
+*.tmp

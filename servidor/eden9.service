@@ -1,0 +1,18 @@
+[Unit]
+Description=EDEN-9 - servidor multiplayer (planetas persistentes via PeerJS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/eden9/servidor
+ExecStart=/usr/bin/node /opt/eden9/servidor/server.js
+Environment=NODE_ENV=production
+Environment=PEER_ID=eden9-srv-q8m2tz
+Environment=DADOS=/opt/eden9/dados
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

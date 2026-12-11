@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ÉDEN-9</title>
+<meta name="description" content="Sobreviva e construa uma base-fábrica num planeta desconhecido. Multiplayer, no navegador e no celular.">
+<meta name="theme-color" content="#0b0f1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="cena"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="oculto">
+  <div id="barras">
+    <div class="barra" data-k="o2"><span>O₂</span><i></i></div>
+    <div class="barra" data-k="food"><span>🍲</span><i></i></div>
+    <div class="barra" data-k="water"><span>💧</span><i></i></div>
+    <div class="barra" data-k="heat"><span>🌡</span><i></i></div>
+    <div class="barra" data-k="health"><span>❤</span><i></i></div>
+  </div>
+  <div id="topo-dir">
+    <div id="relogio"></div>
+    <div id="rede-status"></div>
+    <button id="btn-menu" class="redondo" title="Menu">☰</button>
+  </div>
+  <div id="energia" class="oculto"></div>
+  <div id="missao"></div>
+  <div id="falas"></div>
+  <div id="avisos"></div>
+  <div id="rotulos"></div>
+  <div id="joystick"><div id="manche"></div></div>
+  <div id="acoes-contexto"></div>
+  <div id="barra-inf">
+    <button data-p="construir"><b>🏗</b>Construir</button>
+    <button data-p="cabo" id="btn-cabo"><b>🔌</b>Cabo</button>
+    <button data-p="fabricar"><b>🛠</b>Fabricar</button>
+    <button data-p="inventario"><b>🎒</b>Mochila</button>
+    <button data-p="pesquisa"><b>🔬</b>Pesquisa</button>
+    <button data-p="diario"><b>📜</b>Diário</button>
+  </div>
+  <div id="painel" class="oculto"><div id="painel-topo"><h2 id="painel-titulo"></h2><button id="painel-fechar" class="redondo">✕</button></div><div id="painel-corpo"></div></div>
+  <div id="colocar" class="oculto">
+    <div id="colocar-info"></div>
+    <button id="col-girar" class="redondo">⟳</button>
+    <button id="col-ok" class="redondo ok">✓</button>
+    <button id="col-cancelar" class="redondo">✕</button>
+  </div>
+  <div id="debug" class="oculto"></div>
+</div>
+
+<!-- Tela inicial -->
+<div id="inicio">
+  <div id="inicio-caixa">
+    <h1>ÉDEN-9</h1>
+    <p class="sub">O planeta jardim não era um jardim.</p>
+    <label>Seu nome <input id="nome" maxlength="16" autocomplete="off" placeholder="Kai"></label>
+    <button id="btn-online" class="grande">🌍 Jogar online — planeta EDEN</button>
+    <div class="linha">
+      <input id="codigo" maxlength="8" placeholder="Código do planeta" autocomplete="off">
+      <button id="btn-entrar">Entrar</button>
+    </div>
+    <button id="btn-criar">✨ Criar meu planeta (multiplayer)</button>
+    <button id="btn-offline">🔒 Jogar offline (sozinho)</button>
+    <button id="btn-instalar" class="oculto">📲 Instalar o jogo</button>
+    <p id="inicio-msg"></p>
+    <p class="mini">Tudo é gerado na hora: planeta, sons e modelos. <span id="versao"></span></p>
+  </div>
+</div>
+<div id="carregando" class="oculto"><div class="anel"></div><p id="carregando-txt">Gerando o planeta…</p></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

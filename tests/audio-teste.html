@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÉDEN-9 — teste de áudio</title>
+<style>
+  body { font: 14px system-ui, sans-serif; background: #0b0f1a; color: #cfe; margin: 16px; }
+  h1 { font-size: 18px; } h2 { font-size: 14px; margin: 16px 0 6px; color: #8fd; }
+  button { margin: 3px; padding: 8px 12px; background: #1c2a3d; color: #dff; border: 1px solid #2f4b6b; border-radius: 6px; cursor: pointer; }
+  button:hover { background: #26405e; }
+  #start { background: #2b6b4a; font-size: 16px; }
+  label { display: grid; grid-template-columns: 110px 1fr 50px; align-items: center; gap: 8px; max-width: 520px; margin: 4px 0; }
+  pre { background: #111a2a; padding: 8px; border-radius: 6px; min-height: 60px; }
+</style>
+</head>
+<body>
+<h1>ÉDEN-9 — teste de áudio</h1>
+<p>Sirva a pasta <code>eden9</code> por HTTP (<code>python -m http.server 5630 -d eden9</code>) e abra
+<code>http://localhost:5630/tests/audio-teste.html</code>.</p>
+<button id="start">Iniciar áudio (gesto)</button>
+<button id="sus">suspend()</button><button id="res">resume()</button>
+
+<h2>Efeitos</h2>
+<div id="sfx"></div>
+<h2>Coleta por item</h2>
+<div id="coleta"></div>
+
+<h2>Estado do mundo (update)</h2>
+<div id="world"></div>
+<label>tempestade <select id="storm"><option>calmo</option><option>aviso</option><option>ativa</option></select><span></span></label>
+<label>no ar (inAir) <input type="checkbox" id="inAir" checked><span></span></label>
+<label>escuro (dark) <input type="checkbox" id="dark"><span></span></label>
+
+<h2>Volume (salvo em localStorage 'eden9-audio')</h2>
+<div id="vols"></div>
+
+<pre id="stats"></pre>
+
+<script type="module">
+import { audio } from '../js/audio.js';
+
+const $ = (id) => document.getElementById(id);
+const sfxNames = ['construir', 'remover', 'cabo', 'erro', 'clique', 'missao', 'conquista', 'vesta', 'alarme',
+  'passo', 'colheita', 'pesquisa', 'morte', 'tempestade'];
+const items = ['metal', 'cristal', 'planta', 'gelo', 'ferro_min', 'cobre_min', 'quartzo', 'biomassa', 'carbono'];
+
+$('start').onclick = () => { const ok = audio.init(); $('start').textContent = ok ? 'Áudio ligado' : 'Sem Web Audio'; };
+$('sus').onclick = () => audio.suspend();
+$('res').onclick = () => audio.resume();
+
+// som posicional: distância do emissor no eixo x
+const world = { sun: 1, wind: 0.3, dust: 0, danger: 0, machines: 0, dist: 0 };
+for (const n of sfxNames) {
+  const b = document.createElement('button'); b.textContent = n;
+  b.onclick = () => audio.play(n, { x: world.dist, z: 0 });
+  $('sfx').appendChild(b);
+}
+for (const it of items) {
+  const b = document.createElement('button'); b.textContent = 'coleta: ' + it;
+  b.onclick = () => audio.play('coleta', { item: it, x: world.dist, z: 0 });
+  $('coleta').appendChild(b);
+}
+const pass = document.createElement('button'); pass.textContent = 'andar 3 s';
+pass.onclick = () => { let i = 0; const id = setInterval(() => { audio.play('passo', { x: world.dist, z: 0 }); if (++i > 8) clearInterval(id); }, 340); };
+$('sfx').appendChild(pass);
+
+function slider(parent, key, obj, min, max, step, onchange) {
+  const l = document.createElement('label');
+  const s = document.createElement('input'); s.type = 'range'; s.min = min; s.max = max; s.step = step; s.value = obj[key];
+  const out = document.createElement('span'); out.textContent = obj[key];
+  s.oninput = () => { obj[key] = +s.value; out.textContent = s.value; if (onchange) onchange(); };
+  l.append(key, s, out); parent.appendChild(l);
+}
+slider($('world'), 'sun', world, 0, 1, 0.01);
+slider($('world'), 'wind', world, 0, 1, 0.01);
+slider($('world'), 'dust', world, 0, 1, 0.01);
+slider($('world'), 'danger', world, 0, 1, 0.01);
+slider($('world'), 'machines', world, 0, 12, 1);
+slider($('world'), 'dist', world, 0, 30, 0.5);
+
+const vols = audio.getVolume();
+for (const k of ['master', 'music', 'sfx']) slider($('vols'), k, vols, 0, 1, 0.01, () => audio.setVolume(vols));
+
+function loop() {
+  audio.update({
+    x: 0, z: 0, sun: world.sun, dark: $('dark').checked, wind: world.wind, dust: world.dust,
+    storm: $('storm').value, danger: world.danger, machines: world.machines, inAir: $('inAir').checked,
+  });
+  $('stats').textContent = JSON.stringify(audio._stats(), null, 1);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

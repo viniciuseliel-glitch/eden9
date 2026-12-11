@@ -1,0 +1,146 @@
+// Cabos: todos num só InstancedMesh; a catenária (cai no meio), o balanço com o vento e o pulso de energia
+// são calculados no shader a partir dos atributos por instância (ponta A, ponta B, energizado, fase).
+import * as THREE from 'three';
+import * as sim from '../sim/index.js';
+import { U } from './common.js';
+
+const SEG = 18, RAD = 5;
+
+function cableGeometry() {
+  const pos = [], idx = [];
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
+    for (let j = 0; j < RAD; j++) {
+      const a = j / RAD * Math.PI * 2;
+      pos.push(t, Math.cos(a), Math.sin(a));
+    }
+  }
+  for (let i = 0; i < SEG; i++) for (let j = 0; j < RAD; j++) {
+    const a = i * RAD + j, b = i * RAD + (j + 1) % RAD, c = a + RAD, d = b + RAD;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map(() => 0), 3));
+  g.setIndex(idx);
+  return g;
+}
+
+const VS_HEAD = /* glsl */`
+attribute vec3 iA; attribute vec3 iB; attribute float iE; attribute float iPh;
+uniform float uTime; uniform float uWind; uniform float uRad;
+varying float vT; varying float vE; varying float vLen;
+`;
+const VS_NORMAL = /* glsl */`
+float ct = position.x;
+vec3 AB = iB - iA; float clen = length( AB );
+float sag = 0.15 + clen * 0.075;
+vec3 side = normalize( cross( AB, vec3( 0.0, 1.0, 0.0 ) ) + vec3( 1e-4, 0.0, 1e-4 ) );
+float bell = 4.0 * ct * ( 1.0 - ct );
+float sw = ( 0.2 + uWind * 1.0 ) * sin( uTime * ( 1.1 + uWind * 1.6 ) + iPh ) * 0.1 * ( 0.4 + clen * 0.12 );
+float sv = 0.03 * sin( uTime * 2.3 + iPh * 2.0 ) * uWind;
+vec3 cP = iA + AB * ct + vec3( 0.0, -sag * bell + sv * bell, 0.0 ) + side * sw * bell;
+float db = 4.0 * ( 1.0 - 2.0 * ct );
+vec3 T = normalize( AB + vec3( 0.0, -sag * db, 0.0 ) + side * sw * db );
+vec3 Nn = normalize( cross( side, T ) );
+vec3 Bn = normalize( cross( T, Nn ) );
+vec3 objectNormal = Nn * position.y + Bn * position.z;
+cP += objectNormal * uRad;
+vT = ct; vE = iE; vLen = clen;
+#ifdef USE_TANGENT
+  vec3 objectTangent = vec3( tangent.xyz );
+#endif
+`;
+const FS_HEAD = /* glsl */`
+uniform float uTime; uniform float uDash;
+varying float vT; varying float vE; varying float vLen;
+`;
+const FS_EMIT = /* glsl */`
+#include <emissivemap_fragment>
+float cs = vT * vLen;
+if ( uDash > 0.5 ) {
+  if ( fract( cs * 2.2 - uTime * 2.0 ) > 0.55 ) discard;
+  totalEmissiveRadiance += vec3( 1.0, 0.85, 0.35 ) * 1.8;
+} else {
+  float ph = fract( cs * 0.22 - uTime * 0.9 );
+  float pulse = smoothstep( 0.0, 0.03, ph ) * smoothstep( 0.1, 0.03, ph );
+  totalEmissiveRadiance += vec3( 0.35, 1.0, 0.95 ) * vE * pulse * 2.2;
+}
+`;
+
+function cableMaterial(dash) {
+  const m = new THREE.MeshStandardMaterial({ color: dash ? 0x553a10 : 0x17191d, roughness: 0.55, metalness: 0.2, envMapIntensity: 0.4 });
+  const uDash = { value: dash ? 1 : 0 }, uRad = { value: dash ? 0.032 : 0.024 };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = U.uTime; sh.uniforms.uWind = U.uWind; sh.uniforms.uDash = uDash; sh.uniforms.uRad = uRad;
+    sh.vertexShader = VS_HEAD + sh.vertexShader
+      .replace('#include <beginnormal_vertex>', VS_NORMAL)
+      .replace('#include <begin_vertex>', 'vec3 transformed = cP;');
+    sh.fragmentShader = FS_HEAD + sh.fragmentShader.replace('#include <emissivemap_fragment>', FS_EMIT);
+  };
+  m.customProgramCacheKey = () => 'cable1';
+  return m;
+}
+
+export function createCables(world, scene, buildings) {
+  const geo = cableGeometry();
+  let cap = 0, mesh = null, aA, aB, aE, aP;
+  const mat = cableMaterial(false);
+  function ensure(n) {
+    if (n <= cap) return;
+    cap = Math.max(32, cap * 2, n);
+    if (mesh) { scene.remove(mesh); mesh.dispose(); }
+    const g = geo.clone();
+    aA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+    aB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+    aE = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+    aP = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+    g.setAttribute('iA', aA); g.setAttribute('iB', aB); g.setAttribute('iE', aE);
+    g.setAttribute('iPh', aP);
+    mesh = new THREE.InstancedMesh(g, mat, cap);
+    mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = false;
+    scene.add(mesh);
+  }
+  ensure(32);
+
+  // cabo provisório
+  const tg = geo.clone();
+  const tA = new THREE.InstancedBufferAttribute(new Float32Array(3), 3), tB = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+  tg.setAttribute('iA', tA); tg.setAttribute('iB', tB);
+  tg.setAttribute('iE', new THREE.InstancedBufferAttribute(new Float32Array([1]), 1));
+  tg.setAttribute('iPh', new THREE.InstancedBufferAttribute(new Float32Array([0.5]), 1));
+  const temp = new THREE.InstancedMesh(tg, cableMaterial(true), 1);
+  temp.frustumCulled = false; temp.visible = false;
+  scene.add(temp);
+
+  let timer = 0, lastN = -1;
+  function update(state, ctx, dt) {
+    timer -= dt;
+    const cs = state.cables || [];
+    if (timer <= 0 || cs.length !== lastN) {
+      timer = 0.25; lastN = cs.length;
+      ensure(cs.length);
+      let n = 0;
+      for (const c of cs) {
+        const A = buildings.connectorPos(c.a), B = buildings.connectorPos(c.b);
+        if (!A || !B) continue;
+        aA.setXYZ(n, A.x, A.y, A.z); aB.setXYZ(n, B.x, B.y, B.z);
+        const ns = sim.netStats(state, world, c.a);
+        aE.setX(n, ns && (ns.gen > 0.01 || ns.stored > 0.5) ? Math.max(0.25, Math.min(1, ns.sat || 0)) : 0);
+        aP.setX(n, (c.a * 1.37 + c.b * 2.11) % 6.28);
+        n++;
+      }
+      mesh.count = n;
+      aA.needsUpdate = aB.needsUpdate = aE.needsUpdate = aP.needsUpdate = true;
+    }
+    // provisório
+    const from = ctx.cableFrom != null ? buildings.connectorPos(ctx.cableFrom) : null;
+    if (from && ctx.pointer) {
+      temp.visible = true;
+      tA.setXYZ(0, from.x, from.y, from.z);
+      tB.setXYZ(0, ctx.pointer.x, world.heightAt(ctx.pointer.x, ctx.pointer.z) + 0.5, ctx.pointer.z);
+      tA.needsUpdate = tB.needsUpdate = true;
+    } else temp.visible = false;
+  }
+  return { update };
+}

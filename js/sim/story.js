@@ -1,0 +1,174 @@
+// Missões, recompensas, ruínas dos Silentes e conquistas.
+import { MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS } from '../data.js';
+import { rt, pushLog, invAdd, dayNumber, isDark, sunLevel, rand, hasTech } from './core.js';
+
+// missão atual: roteiro (MISSIONS) e, depois dele, metas infinitas geradas (s.meta)
+export function currentMission(s) {
+  return MISSIONS[s.mission] || s.meta || null;
+}
+
+export function missionProgress(s, world, m) {
+  const [a, b] = rawProgress(s, world, m);
+  const base = m.obj.base || 0;
+  return [Math.max(0, a - base), b - base];
+}
+
+function rawProgress(s, world, m) {
+  const o = m.obj;
+  const r = rt(s, world);
+  const bs = Object.values(s.b);
+  switch (o.tipo) {
+    case 'construir': return [bs.filter(b => b.type === o.id).length, o.n];
+    case 'energizado': return [bs.filter(b => b.type === o.id && (r.sat[b.id] || 0) > 0.9).length, o.n];
+    case 'coletar': return [s.stats.gathered[o.item] || 0, o.n];
+    case 'produzir': return [s.stats.produced[o.item] || 0, o.n];
+    case 'colher': return [s.stats.harvests, o.n];
+    case 'dia': return [dayNumber(s), o.n];
+    case 'ruinas': return [s.stats.ruins.length, o.n];
+    case 'pesquisas': return [s.techs.length, o.n];
+    case 'geracao': return [Math.floor(Math.max(0, ...r.nets.map(n => n.gen))), o.n];
+    case 'tempestades': return [s.stats.storms, o.n];
+  }
+  return [0, 1];
+}
+
+function reward(s, rec) {
+  if (!rec) return;
+  for (const u of rec.libera || []) if (!s.unlocked.includes(u)) s.unlocked.push(u);
+  if (rec.itens) {
+    const cap = s.b[s.capsule];
+    for (const k in rec.itens) invAdd(cap.buf, k, rec.itens[k]);
+  }
+  if (rec.dados) s.dados += rec.dados;
+  if (rec.colonos) {
+    const antes = s.colonos;
+    s.colonos = Math.min(COLONOS_TOTAL, s.colonos + rec.colonos);
+    const sobra = rec.colonos - (s.colonos - antes);
+    if (sobra > 0) s.terra = Math.round((s.terra + sobra / 200) * 10) / 10; // depois de todos acordados: terraformação %
+  }
+}
+
+function achieve(s, id) {
+  if (s.ach.includes(id)) return;
+  s.ach.push(id);
+  const a = ACHIEVEMENTS.find(x => x.id === id);
+  if (a) pushLog(s, 'conquista', `Conquista: ${a.nome} — ${a.desc}`);
+}
+
+export function storyTick(s, world) {
+  // ruínas
+  for (const p of Object.values(s.players)) {
+    if (!p.online || p.health <= 0) continue;
+    for (const ru of world.ruins) {
+      if (s.stats.ruins.includes(ru.i)) continue;
+      if ((ru.x - p.x) ** 2 + (ru.z - p.z) ** 2 < 3.6 ** 2) {
+        s.stats.ruins.push(ru.i);
+        s.dados += 15;
+        pushLog(s, 'diario', RUIN_LOGS[ru.i % RUIN_LOGS.length], { ruin: ru.i, por: p.nome });
+      }
+    }
+  }
+  // missão atual (roteiro e depois metas infinitas — o jogo nunca acaba)
+  if (s.mission >= MISSIONS.length && !s.meta) s.meta = gerarMeta(s, world);
+  const m = currentMission(s);
+  if (m) {
+    const [a, b] = missionProgress(s, world, m);
+    if (a >= b) {
+      reward(s, m.recompensa);
+      pushLog(s, 'missao', `${m.meta ? 'Meta' : 'Missão'} cumprida: ${m.titulo}`);
+      if (m.falaFim) pushLog(s, 'vesta', m.falaFim);
+      if (m.meta) { s.metaN++; s.meta = gerarMeta(s, world); }
+      else {
+        s.mission++;
+        const nx = MISSIONS[s.mission];
+        if (nx) pushLog(s, 'vesta', nx.falaInicio);
+        else {
+          pushLog(s, 'marco', 'A Ponte está de pé. Agora começa a parte longa: cada meta cumprida acorda mais colonos da Arca.');
+          s.meta = gerarMeta(s, world);
+        }
+      }
+    }
+  }
+  // VESTA reage ao que acontece
+  const r = rt(s, world);
+  const ev = (s.ev ||= {});
+  const escuro = sunLevel(s) < 0.12;
+  if (escuro && !ev.noite) {
+    ev.noite = true;
+    const d = dayNumber(s);
+    if (d === 1) pushLog(s, 'vesta', 'O sol está indo embora. Vai esfriar rápido: fique perto da cápsula ou de um aquecedor.');
+    else if (d === 2) pushLog(s, 'vesta', 'Segunda noite. Repare nas plantas: elas acendem quando o sol some.');
+  }
+  if (!escuro) ev.noite = false;
+  const apagao = r.nets.some(n => n.dem > 0.5 && n.sat < 0.5);
+  if (apagao && (!ev.apagao || s.time - ev.apagao > 240)) {
+    ev.apagao = s.time;
+    pushLog(s, 'alerta', escuro ? 'Apagão! Painéis não geram à noite: baterias, turbinas ou biomassa resolvem.' : 'Energia insuficiente na rede: construa mais geração.');
+  }
+  if (s.capsuleO2 < 120 && !ev.capsula && !Object.values(s.b).some(b => b.type === 'oxigenador')) {
+    ev.capsula = true;
+    pushLog(s, 'alerta', 'Reserva de ar da cápsula em 2 minutos! Construa o Oxigenador.');
+  }
+  // conquistas
+  if (s.stats.cables >= 10) achieve(s, 'a_cabo10');
+  if (s.stats.nights >= 3) achieve(s, 'a_noite3');
+  if (r.nets.some(n => n.gen >= 100)) achieve(s, 'a_100kw');
+  if (s.stats.harvests >= 20) achieve(s, 'a_colheita20');
+  if (Object.values(s.b).filter(b => b.type === 'esteira').length >= 50) achieve(s, 'a_esteira50');
+  if (s.stats.ruins.length >= world.ruins.length) achieve(s, 'a_ruinas');
+  if (Object.keys(s.bots || {}).length >= 6) achieve(s, 'a_drones');
+  if (Object.values(s.pets || {}).some(p => Object.values(p.lv).some(v => v >= 5))) achieve(s, 'a_pet5');
+}
+
+// ------------------------------------------------------------------ metas infinitas
+const PRODUZIVEIS = ['ferro', 'cobre', 'silicio', 'placa', 'fio', 'engrenagem', 'circuito', 'agua', 'racao', 'aco', 'motor'];
+const CONSTRUIVEIS = ['solar', 'turbina', 'bateria', 'canteiro', 'esteira', 'perfuratriz', 'fundicao', 'montadora', 'lampada', 'habitat', 'geotermico'];
+
+export function gerarMeta(s, world) {
+  const n = s.metaN || 0;
+  const lvl = 1 + n * 0.35;                     // tudo cresce devagar, sem teto
+  const r = rt(s, world);
+  const tipos = ['produzir', 'produzir', 'construir', 'geracao', 'colher', 'pesquisa'];
+  let obj = null, titulo = '', texto = '';
+  for (let tent = 0; tent < 12 && !obj; tent++) {
+    const t = tipos[Math.floor(rand(s) * tipos.length)];
+    if (t === 'produzir') {
+      const ok = PRODUZIVEIS.filter(it => (it !== 'aco' || hasTech(s, 'aco')) && (it !== 'motor' || hasTech(s, 'motor')));
+      const it = ok[Math.floor(rand(s) * ok.length)];
+      const caro = { circuito: 0.3, motor: 0.12, aco: 0.4, engrenagem: 0.6, racao: 0.5 }[it] || 1;
+      const qtd = Math.max(5, Math.round(60 * lvl * caro / 5) * 5);
+      const base = s.stats.produced[it] || 0;
+      obj = { tipo: 'produzir', item: it, n: base + qtd, base };
+      titulo = `Encomenda da Arca: ${ITEMS[it].nome}`; texto = `Produza ${qtd} × ${ITEMS[it].nome} nas máquinas.`;
+    } else if (t === 'construir') {
+      const ok = CONSTRUIVEIS.filter(b => s.unlocked.includes(b));
+      const tipo = ok[Math.floor(rand(s) * ok.length)];
+      if (!tipo) continue;
+      const tem = Object.values(s.b).filter(b => b.type === tipo).length;
+      const mais = tipo === 'esteira' ? Math.round(10 * lvl) : Math.max(1, Math.round(1.5 * lvl));
+      obj = { tipo: 'construir', id: tipo, n: tem + mais };
+      titulo = 'Expansão da base'; texto = `Tenha ${tem + mais} construções do tipo ${tipo === 'esteira' ? 'esteira' : tipo} (agora: ${tem}).`;
+    } else if (t === 'geracao') {
+      const atual = Math.max(0, ...r.nets.map(x => x.gen));
+      const alvo = Math.max(20, Math.round((atual * 1.25 + 10) / 5) * 5);
+      obj = { tipo: 'geracao', n: alvo };
+      titulo = 'Mais energia'; texto = `Gere ${alvo} kW ao mesmo tempo numa rede.`;
+    } else if (t === 'colher') {
+      const qtd = Math.round(4 + 3 * lvl);
+      obj = { tipo: 'colher', n: s.stats.harvests + qtd, base: s.stats.harvests };
+      titulo = 'Comida para os colonos'; texto = `Colha ${qtd} vezes nos canteiros.`;
+    } else if (t === 'pesquisa') {
+      const falta = Object.keys(TECHS).filter(k => !s.techs.includes(k));
+      if (!falta.length) continue;
+      obj = { tipo: 'pesquisas', n: s.techs.length + 1 };
+      titulo = 'Ciência da colônia'; texto = 'Pesquise mais uma tecnologia.';
+    }
+  }
+  if (!obj) { const base = s.stats.produced.placa || 0; obj = { tipo: 'produzir', item: 'placa', n: base + 50, base }; titulo = 'Encomenda da Arca: Placa'; texto = 'Produza 50 placas.'; }
+  const colonos = Math.round(30 + 20 * lvl);
+  return {
+    id: 'meta' + n, meta: true, titulo, texto, obj,
+    falaFim: META_FALAS[n % META_FALAS.length],
+    recompensa: { dados: Math.round(15 + 8 * lvl), colonos },
+  };
+}

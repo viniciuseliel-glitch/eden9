@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ÉDEN-9 — teste de renderização</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 13px system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #info { position: fixed; left: 8px; top: 8px; color: #cfe; background: rgba(0,0,0,.45); padding: 6px 8px; border-radius: 6px; white-space: pre; pointer-events: none; }
+  .tag { position: fixed; color: #fff; font-weight: 600; text-shadow: 0 1px 3px #000; transform: translate(-50%, -100%); pointer-events: none; }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info"></div>
+<script type="module">
+import { generateWorld } from './js/world.js';
+import * as sim from './js/sim/index.js';
+import { BUILDINGS, ITEMS, DAY_SECONDS, SIM_DT, WORLD_SIZE } from './js/data.js';
+import { createRenderer } from './js/render/index.js';
+
+const Q = new URLSearchParams(location.search);
+const num = (k, d) => (Q.has(k) ? parseFloat(Q.get(k)) : d);
+const world = generateWorld(num('seed', 1234));
+const s = sim.createState(world.seed, world);
+const p = sim.addPlayer(s, world, 'p1', 'Kai');
+sim.addPlayer(s, world, 'p2', 'Ana');
+s.unlocked = Object.keys(BUILDINGS);
+for (const k in ITEMS) p.inv[k] = 5000;
+s.techs.push('aco', 'motor', 'geotermico', 'antena', 'bateria2');
+
+const N = WORLD_SIZE, sp = world.spawn;
+function spot(type, nx, nz, test) {
+  for (let r = 0; r < 30; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const x = Math.floor(nx) + dx, y = Math.floor(nz) + dy;
+    if (sim.canPlace(s, world, type, x, y).ok && (!test || test(x, y))) return [x, y];
+  }
+  return null;
+}
+const built = {};
+function B(type, nx, nz, rot = 0, test) {
+  const c = spot(type, nx, nz, test);
+  if (!c) { console.log('sem lugar para', type); return null; }
+  const r = sim.applyAction(s, world, 'p1', { k: 'build', type, x: c[0], y: c[1], rot });
+  if (!r.ok) { console.log(type, r.msg); return null; }
+  (built[type] ||= []).push(r.id);
+  return s.b[r.id];
+}
+const cable = (a, b) => { if (a && b) { const r = sim.applyAction(s, world, 'p1', { k: 'cable', a: a.id, b: b.id }); if (!r.ok) console.log('cabo', r.msg); } };
+
+const X = sp.x, Z = sp.z;
+const cap = s.b[s.capsule];
+const pole = B('poste', X + 3, Z - 3);
+const sol1 = B('solar', X + 5, Z - 6), sol2 = B('solar', X + 8, Z - 6), sol3 = B('solar', X + 11, Z - 6);
+const tur = B('turbina', X + 1, Z - 6), tur2 = B('turbina', X - 1, Z - 7);
+const bat1 = B('bateria', X + 4, Z - 2), bat2 = B('bateria', X + 5, Z - 2);
+const oxi = B('oxigenador', X - 5, Z - 3);
+const hab = B('habitat', X - 6, Z + 3, 0);
+const aq = B('aquecedor', X - 2, Z + 3);
+const lamps = [B('lampada', X + 2, Z + 3), B('lampada', X + 7, Z + 2), B('lampada', X - 3, Z - 6)];
+const cant = [B('canteiro', X + 4, Z + 4), B('canteiro', X + 7, Z + 4), B('canteiro', X + 10, Z + 4)];
+const pur = B('purificador', X + 10, Z + 0);
+const mont = B('montadora', X + 1, Z + 8);
+const arm = B('armazem', X + 5, Z + 8);
+const lab = B('laboratorio', X - 3, Z + 8);
+const bio = B('gerador_bio', X + 12, Z - 2);
+const ant = B('antena', X - 10, Z - 8);
+const pole2 = B('poste', X + 4, Z + 7);
+// perfuratriz na jazida de ferro mais próxima → esteiras → fundição
+let fe = null, best = 1e9;
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (world.deposit[y * N + x] === 1) { const d = Math.hypot(x - X, y - Z); if (d < best) { best = d; fe = [x, y]; } }
+let drill = null, fun = null;
+if (fe) {
+  const c = spot('perfuratriz', fe[0], fe[1], (x, y) => { for (let k = 2; k < 7; k++) for (let j = 0; j < 2; j++) if (!sim.canPlace(s, world, 'esteira', x + k, y + j).ok) return false; return true; });
+  if (c) {
+    let r = sim.applyAction(s, world, 'p1', { k: 'build', type: 'perfuratriz', x: c[0], y: c[1], rot: 0 });
+    drill = s.b[r.id];
+    sim.applyAction(s, world, 'p1', { k: 'belts', cells: [[c[0] + 2, c[1], 0], [c[0] + 3, c[1], 0], [c[0] + 4, c[1], 1], [c[0] + 4, c[1] + 1, 0]] });
+    r = sim.applyAction(s, world, 'p1', { k: 'build', type: 'fundicao', x: c[0] + 5, y: c[1], rot: 0 });
+    fun = s.b[r.id];
+    if (fun) sim.applyAction(s, world, 'p1', { k: 'belts', cells: [[c[0] + 7, c[1], 0], [c[0] + 8, c[1], 0], [c[0] + 9, c[1], 0]] });
+    const pp = B('poste', c[0] + 2, c[1] - 2);
+    cable(pp, drill); cable(pp, fun); cable(pp, B('lampada', c[0] + 3, c[1] - 3));
+    cable(pp, pole);
+    built.drillPole = pp;
+  }
+}
+// esteira de demonstração perto da base
+sim.applyAction(s, world, 'p1', { k: 'belts', cells: [[Math.floor(X) + 2, Math.floor(Z) + 12, 0], [Math.floor(X) + 3, Math.floor(Z) + 12, 0], [Math.floor(X) + 4, Math.floor(Z) + 12, 0], [Math.floor(X) + 5, Math.floor(Z) + 12, 0]] });
+// cabos
+for (const b of [sol1, sol2, sol3, tur, tur2, bat1, bat2, oxi, aq, lamps[0], lamps[2], cap]) cable(pole, b);
+cable(sol2, sol3); cable(bat1, bat2);
+cable(pole, pole2);
+for (const b of [hab, mont, arm, lab, lamps[1], ...cant, pur, bio]) if (b && b.type !== 'armazem') cable(pole2, b);
+if (Q.has('antena')) cable(pole2, ant);
+cable(oxi, hab);
+// combustível, plantações, armazém
+if (bio) { bio.buf.biomassa = 12; bio.buf.carbono = 12; }
+const bio2 = B('gerador_bio', X + 12, Z + 6); if (bio2) { bio2.buf.carbono = 12; cable(pole2, bio2); }
+const bat3 = B('bateria', X + 6, Z - 2); if (bat3) { bat3.charge = 600; cable(bat2, bat3); }
+const crops = [['batata', 0.95], ['alga', 0.6], ['fruta', 0.99]];
+cant.forEach((c, i) => { if (c) { c.crop = { c: crops[i][0], g: num('g', crops[i][1]), w: 3 }; c.buf.agua = 10; } });
+if (arm) { arm.buf = { ferro: 120, cobre: 80, placa: 60, quartzo: 40, biomassa: 50 }; }
+if (pur) pur.buf.gelo = 8;
+if (mont) { mont.buf.ferro = 10; }
+if (bat1) bat1.charge = 500; if (bat2) bat2.charge = 220;
+
+const hora = Q.has('hora') ? num('hora', 0.5) : null;
+const fixT = (h) => (((h - 0.3) % 1 + 1) % 1) * DAY_SECONDS + num('dia', 0) * DAY_SECONDS;
+if (hora !== null) s.time = fixT(hora);
+const poeira = Q.has('poeira') ? num('poeira', 0.6) : null;
+for (let i = 0; i < 40; i++) { sim.step(s, world); if (hora !== null) s.time = fixT(hora) + (i % 2) * 1e-4; }
+
+const canvas = document.getElementById('c');
+const R = createRenderer(canvas, world, { quality: Q.get('q') || 'media' });
+window.__R = R; window.__s = s; window.__w = world; window.__sim = sim;
+addEventListener('resize', () => R.resize());
+
+const me = { x: p.x, z: p.z, rot: 0.6, moving: false };
+if (Q.has('px')) { me.x = num('px', me.x); me.z = num('pz', me.z); }
+const ctx = {
+  myId: 'p1', players: { p1: me, p2: { x: X + 2, z: Z + 6, rot: 0, moving: true } },
+  ghost: Q.has('ghost') ? { type: Q.get('ghost') || 'solar', x: Math.floor(X) - 2, y: Math.floor(Z) + 11, rot: 0, ok: !Q.has('ghostbad') } : null,
+  cableFrom: Q.has('cabo') && lamps[1] ? lamps[1].id : null, pointer: Q.has('cabo') ? { x: X + 9, z: Z + 9 } : null,
+  selectedId: Q.has('sel') ? (oxi && oxi.id) : null, hoverCell: Q.has('hover') ? [Math.floor(X) + 1, Math.floor(Z) + 1] : null,
+  camYaw: num('yaw', 0.6), camDist: num('dist', 22),
+};
+const walk = Q.has('walk');
+const info = document.getElementById('info');
+const tags = {};
+let acc = 0, last = performance.now(), frames = 0, t = 0;
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; t += dt;
+  acc += dt;
+  while (acc >= SIM_DT) {
+    acc -= SIM_DT;
+    sim.step(s, world);
+    if (hora !== null) s.time = fixT(hora) + (s.tick % 2) * 1e-4;
+    if (poeira !== null) { s.weather.dust = poeira; s.weather.phase = 'ativa'; s.weather.pt = 0; }
+  }
+  const p2 = ctx.players.p2;
+  p2.x = X + 2 + Math.cos(t * 0.5) * 3; p2.z = Z + 6 + Math.sin(t * 0.5) * 3; p2.rot = Math.atan2(-Math.sin(t * 0.5), Math.cos(t * 0.5));
+  if (walk) { me.x = p.x + Math.cos(t * 0.3) * 4; me.z = p.z + Math.sin(t * 0.3) * 4; me.rot = Math.atan2(-Math.sin(t * 0.3), Math.cos(t * 0.3)); me.moving = true; }
+  if (Q.has('spin')) ctx.camYaw += dt * 0.2;
+  if (Q.has('fx') && frames % 20 === 0) { const k = ['coleta', 'construir', 'faisca', 'remover', 'morte'][(frames / 20) % 5]; R.fx(k, me.x + 2 + ((frames / 20) % 5) - 2, me.z + 2, { cor: '#ff9d4d', w: 2 }); }
+  R.update(s, ctx, dt);
+  for (const id of ['p1', 'p2']) {
+    const pl = ctx.players[id];
+    let el = tags[id]; if (!el) { el = tags[id] = document.createElement('div'); el.className = 'tag'; el.textContent = s.players[id].nome; document.body.appendChild(el); }
+    const sc = R.toScreen(pl.x, world.heightAt(pl.x, pl.z) + 1.9, pl.z);
+    el.style.display = sc.visible ? '' : 'none'; el.style.left = sc.x + 'px'; el.style.top = sc.y + 'px';
+  }
+  frames++;
+  if (frames % 10 === 0 && Q.has('debug')) {
+    const i = R.info();
+    info.textContent = `fps ${i.fps}  draw ${i.calls}  tris ${(i.tris / 1000).toFixed(0)}k  luzes ${i.lights} (fontes ${i.fontes})  partículas ${i.particulas}\nhora ${sim.timeOfDay(s).toFixed(3)}  poeira ${s.weather.dust.toFixed(2)}  qualidade ${R.quality}`;
+  }
+  if (frames === 90) window.__ready = true;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+canvas.addEventListener('pointermove', (e) => { const g = R.pick(e.clientX, e.clientY); if (g) { ctx.hoverCell = [Math.floor(g.x), Math.floor(g.z)]; if (ctx.cableFrom) ctx.pointer = g; } });
+canvas.addEventListener('wheel', (e) => { ctx.camDist = Math.max(8, Math.min(60, ctx.camDist * (e.deltaY > 0 ? 1.1 : 0.9))); });
+canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) { const g = R.pick(e.clientX, e.clientY); if (g) R.fx(['coleta', 'construir', 'faisca', 'remover', 'morte'][frames % 5], g.x, g.z, { cor: '#ff9d4d', w: 2 }); } });
+addEventListener('keydown', (e) => { if (e.key === 'q') ctx.camYaw -= 0.3; if (e.key === 'e') ctx.camYaw += 0.3; });
+</script>
+</body>
+</html>
