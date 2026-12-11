@@ -1,5 +1,5 @@
 // Missões, recompensas, ruínas dos Silentes e conquistas.
-import { VESTA_MANHA, MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS } from '../data.js';
+import { VESTA_MANHA, MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS, BUILDINGS, COLONOS_NOMES, PEDIDOS } from '../data.js';
 import { rt, pushLog, invAdd, dayNumber, isDark, sunLevel, rand, hasTech } from './core.js';
 
 // missão atual: roteiro (MISSIONS) e, depois dele, metas infinitas geradas (s.meta)
@@ -168,7 +168,7 @@ export function gerarMeta(s, world) {
       const caro = tipo === 'habitat' || tipo === 'geotermico';
       const mais = tipo === 'esteira' ? Math.round(10 * lvl) : Math.max(1, Math.round((caro ? 0.6 : 1.5) * lvl));
       obj = { tipo: 'construir', id: tipo, n: tem + mais };
-      titulo = 'Expansão da base'; texto = `Tenha ${tem + mais} construções do tipo ${tipo === 'esteira' ? 'esteira' : tipo} (agora: ${tem}).`;
+      titulo = 'Expansão da base'; texto = `Tenha ${tem + mais} × ${BUILDINGS[tipo]?.nome || tipo} (agora: ${tem}).`;
     } else if (t === 'geracao') {
       // cresce de forma linear: o que a rede já gera (ou ~85% do instalado, que é o que sai ao meio-dia) + um degrau
       let inst = 0;
@@ -196,12 +196,23 @@ export function gerarMeta(s, world) {
       titulo = 'Ciência da colônia'; texto = 'Pesquise mais uma tecnologia.';
     }
   }
+  // Ato II: metade das metas vira pedido de um colono com nome e motivo
+  let pedido = null;
+  if (obj && s.colonos >= 50 && rand(s) < 0.5) {
+    const motivos = PEDIDOS[obj.tipo];
+    if (motivos?.length) {
+      const nome = COLONOS_NOMES[Math.floor(rand(s) * COLONOS_NOMES.length)];
+      pedido = nome;
+      titulo = `Pedido de ${nome}`;
+      texto = `“${motivos[Math.floor(rand(s) * motivos.length)]}” ${texto}`;
+    }
+  }
   if (!obj) { const base = s.stats.produced.placa || 0; obj = { tipo: 'produzir', item: 'placa', n: base + 50, base }; titulo = 'Encomenda da Arca: Placa'; texto = 'Produza 50 placas.'; }
   let colonos = Math.round(30 + 20 * lvl);
   // todos acordados: o excedente vira terraformação (+3% do que falta), que se aproxima de 100% sem chegar
   if (s.colonos >= COLONOS_TOTAL) colonos = Math.max(1, Math.round((100 - (s.terra || 0)) * 200 * 0.03));
   return {
-    id: 'meta' + n, meta: true, titulo, texto, obj,
+    id: 'meta' + n, meta: true, titulo, texto, obj, ...(pedido ? { pedido } : {}),
     falaFim: META_FALAS[n % META_FALAS.length],
     recompensa: { dados: Math.round(10 + 5 * lvl), colonos },
   };

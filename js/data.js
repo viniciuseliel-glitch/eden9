@@ -233,6 +233,37 @@ export const MISSIONS = [
 // Depois da história principal o jogo NÃO acaba: metas infinitas, cada vez maiores, acordam os
 // colonos da Arca (COLONOS_TOTAL) e depois seguem terraformando o planeta para sempre.
 export const COLONOS_TOTAL = 4000;
+// Ato II: colonos acordados fazem pedidos (metade das metas, depois do 1º grupo acordar)
+export const COLONOS_NOMES = ['Iara', 'Bento', 'Moana', 'Teo', 'Lúcia', 'Ravi', 'Dandara', 'Otto', 'Nalu', 'Caetano', 'Yuki', 'Benedita', 'Joaquim', 'Aiyra', 'Severino', 'Mei'];
+export const PEDIDOS = {
+  produzir: [
+    'A oficina parou por falta disso. Sem pressa… mas com um pouco de pressa.',
+    'Quero montar um telescópio para ver a Terra. Preciso de material.',
+    'Os habitats novos estão quase prontos, falta só isso.',
+    'Prometi às crianças um parquinho. Prometi cedo demais.',
+    'A Arca precisa de reparos no casco antes da próxima tempestade.',
+  ],
+  construir: [
+    'A base está crescendo mais rápido que a gente. Precisamos de espaço.',
+    'Sonhei com uma base enorme brilhando à noite. Vamos fazer o sonho valer?',
+    'Mais gente acordando, mais coisa para construir. Simples assim.',
+  ],
+  geracao: [
+    'As luzes piscam quando todo mundo liga o aquecedor. Dá para resolver?',
+    'O hospital não pode ficar no escuro nem um segundo.',
+    'Quero ligar o forno à noite sem apagar meio planeta.',
+  ],
+  colher: [
+    'A cozinha comunitária vai servir um banquete. Faltam ingredientes.',
+    'As crianças nunca provaram fruta-vidro. Isso precisa mudar.',
+    'Estamos acordando gente faminta. 200 anos de sono abrem o apetite.',
+  ],
+  pesquisas: [
+    'Achei umas anotações dos Silentes que não entendo. Vamos pesquisar?',
+    'A ciência é o que nos trouxe até aqui. Não vamos parar agora.',
+  ],
+};
+
 export const META_FALAS = [
   'Mais uma cápsula desceu. Os colonos estão olhando para o céu roxo sem acreditar.',
   'A Arca pediu mais. Ela sempre pede mais. Eu gosto disso nela.',

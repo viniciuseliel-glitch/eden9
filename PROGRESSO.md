@@ -47,7 +47,8 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [ ] (eden-mobile) testar num celular de verdade (no Chrome headless 375×812 com toque: 60 fps, falas embaixo, missão livre)
 - [ ] (eden-graficos) drones/colonos custam ~45 draw calls cada: se o celular sofrer, juntar peças (merge) nos modelos
 - [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB (medido: base de 175 construções = 28 KB; não é urgente)
-- [ ] (eden-historia) mais diários dos Silentes, Ato II (colonos descendo, pedidos deles), falas da VESTA sobre drones e pet
+- [x] (eden-historia) Ato II: metade das metas vira "Pedido de <colono>" com motivo (16 nomes, 16 motivos)
+- [ ] (eden-historia) mais diários dos Silentes (hoje 8, repetem depois)
 - [x] (eden-graficos) esteiras fazem curva nas quinas (itens seguem o arco)
 - [ ] (eden-fabrica) inserter entre máquinas sem esteira
 
