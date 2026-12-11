@@ -65,7 +65,8 @@ export function createColonos(world, scene, quality = 'media') {
     return c;
   }
 
-  function update(state, env, dt) {
+  function update(state, env, dt, camera = null) {
+    const LONGE2 = (q === 'alta' ? 60 : 42) ** 2; // além disso (neblina) não desenha nem anima
     pontosT -= dt;
     if (pontosT <= 0) { pontosT = 2; atualizaPontos(state); }
     const n = quantos(state);
@@ -91,6 +92,9 @@ export function createColonos(world, scene, quality = 'media') {
         }
       }
       c.C.group.position.set(c.x, world.heightAt(c.x, c.z), c.z);
+      const longe = camera && (camera.position.x - c.x) ** 2 + (camera.position.z - c.z) ** 2 > LONGE2;
+      c.C.group.visible = !longe;
+      if (longe) continue;
       ST.speed = speed; ST.rot = c.rot; ST.moving = moving; ST.acao = moving ? null : c.acao;
       ST.dark = env.glow > 0.25; ST.t = t;
       c.C.update(dt, ST);

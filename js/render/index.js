@@ -66,7 +66,7 @@ export function createRenderer(canvas, world, { quality = 'media' } = {}) {
       cables.update(state, ctx, dt);
       players.update(state, ctx, env, lights, dt);
       helpers.update(state, env, lights, dt);
-      colonos.update(state, env, dt);
+      colonos.update(state, env, dt, S.camera);
       lights.finish(target, dt);
       fx.update(dt, env, S.camera, S.renderer, U.uWindDir.value);
       S.renderer.info.reset();

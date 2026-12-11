@@ -45,7 +45,7 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 
 ## Pendente
 - [ ] (eden-mobile) testar num celular de verdade (no Chrome headless 375×812 com toque: 60 fps, falas embaixo, missão livre)
-- [ ] (eden-graficos) drones/colonos custam ~45 draw calls cada: se o celular sofrer, juntar peças (merge) nos modelos
+- [x] (eden-graficos) medido: na qualidade média (celular) 5 colonos = +32 draw calls (244 no total); na alta 10 colonos com sombra = +390 (PC aguenta). Colonos longe (neblina) não são desenhados nem animados. Merge só se um celular real sofrer
 - [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB (medido: base de 175 construções = 28 KB; não é urgente)
 - [x] (eden-historia) Ato II: metade das metas vira "Pedido de <colono>" com motivo (16 nomes, 16 motivos)
 - [ ] (eden-historia) mais ruínas/diários dos Silentes (cada planeta tem 8 ruínas = 8 fragmentos; mais exige ruínas novas no world.js)
