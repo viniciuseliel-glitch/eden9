@@ -583,7 +583,9 @@ function moverJogador(dt) {
   let moved = false;
   if (mx || mz) {
     const nx = G.me.x + mx * sp, nz = G.me.z + mz * sp;
-    if (sim.walkable(s, w, nx, nz)) { G.me.x = nx; G.me.z = nz; moved = true; }
+    // preso dentro de uma construção (ex.: construíram em cima): deixa andar até sair
+    const preso = !sim.walkable(s, w, G.me.x, G.me.z) && !w.blocked[Math.floor(nz) * WORLD_SIZE + Math.floor(nx)] && nx > 3 && nz > 3 && nx < WORLD_SIZE - 3 && nz < WORLD_SIZE - 3;
+    if (preso || sim.walkable(s, w, nx, nz)) { G.me.x = nx; G.me.z = nz; moved = true; }
     else if (sim.walkable(s, w, nx, G.me.z)) { G.me.x = nx; moved = true; }
     else if (sim.walkable(s, w, G.me.x, nz)) { G.me.z = nz; moved = true; }
     else if (G.walkTo) G.walkTo = null;

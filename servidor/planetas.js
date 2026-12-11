@@ -115,7 +115,9 @@ export class Planetas {
       const dtp = Math.max(0.05, (agora - c.ultimaPos) / 1000);
       c.ultimaPos = agora;
       const dist = Math.hypot(x - p.x, z - p.z);
-      if (p.health > 0 && (dist <= 9 * dtp + 1.5) && sim.walkable(pl.state, pl.world, x, z)) { p.x = x; p.z = z; }
+      // preso dentro de uma construção (construíram em cima dele): aceita a saída mesmo que dê um salto curto
+      const preso = !sim.walkable(pl.state, pl.world, p.x, p.z);
+      if (p.health > 0 && (dist <= 9 * dtp + 1.5 || (preso && dist <= 6)) && sim.walkable(pl.state, pl.world, x, z)) { p.x = x; p.z = z; }
       p.rot = +m.rot || 0; p.mv = !!m.mv; c.ac = Math.max(0, Math.min(3, m.ac | 0));
       return;
     }

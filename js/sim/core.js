@@ -117,6 +117,35 @@ export function walkable(s, world, x, z) {
   return true;
 }
 
+// Lugar livre mais perto de (x,z) para pôr um jogador: célula andável que não seja um buraco
+// cercado por construções (precisa alcançar pelo menos 30 células andando). Base cresce em volta da cápsula.
+export function lugarLivre(s, world, x, z) {
+  const N = WORLD_SIZE, x0 = Math.floor(x), z0 = Math.floor(z);
+  const livre = (cx, cy) => walkable(s, world, cx + 0.5, cy + 0.5) && buildingAt(s, world, cx, cy) == null;
+  const aberto = (cx, cy) => {
+    const visto = new Set([cy * N + cx]), fila = [[cx, cy]];
+    while (fila.length && visto.size < 30) {
+      const [ax, ay] = fila.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const bx = ax + dx, by = ay + dy, k = by * N + bx;
+        if (!visto.has(k) && livre(bx, by)) { visto.add(k); fila.push([bx, by]); }
+      }
+    }
+    return visto.size >= 30;
+  };
+  if (walkable(s, world, x, z) && aberto(x0, z0)) return { x, z };
+  for (let r = 1; r <= 40; r++) {
+    let melhor = null, md = 1e9;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const cx = x0 + dx, cy = z0 + dy, d = dx * dx + dy * dy;
+      if (d < md && livre(cx, cy) && aberto(cx, cy)) { md = d; melhor = { x: cx + 0.5, z: cy + 0.5 }; }
+    }
+    if (melhor) return melhor;
+  }
+  return { x, z };
+}
+
 // ---------------------------------------------------------------- jogadores
 export function addPlayer(s, world, id, nome) {
   let p = s.players[id];
@@ -134,6 +163,9 @@ export function addPlayer(s, world, id, nome) {
     p.online = true;
     if (nome) p.nome = String(nome).slice(0, 16);
   }
+  // nunca começar dentro de uma construção (alguém pode ter construído onde ele estava/nasce)
+  const l = lugarLivre(s, world, p.x, p.z);
+  if (l.x !== p.x || l.z !== p.z) { p.x = l.x; p.z = l.z; p.respawned = (p.respawned || 0) + 1; }
   return p;
 }
 

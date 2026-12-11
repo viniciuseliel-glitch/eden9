@@ -1,6 +1,6 @@
 // Sobrevivência dos jogadores, clima (vento, tempestades de poeira) e fabricação à mão.
 import { BUILDINGS, ITEMS, RECIPES, DAY_SECONDS } from '../data.js';
-import { rt, bCenter, isDark, rand, pushLog, invAdd, dayNumber } from './core.js';
+import { rt, bCenter, isDark, rand, pushLog, invAdd, dayNumber, lugarLivre } from './core.js';
 import { petCalor } from './bots.js';
 
 const RATE = {
@@ -111,7 +111,8 @@ function autoDrink(p) {
 
 function respawn(s, world, p) {
   const sp = world.spawn;
-  p.x = sp.x + 2.2; p.z = sp.z + 0.5;
+  const l = lugarLivre(s, world, sp.x + 2.2, sp.z + 0.5);
+  p.x = l.x; p.z = l.z;
   p.health = 60; p.o2 = 100; p.heat = 80; p.food = Math.max(p.food, 40); p.water = Math.max(p.water, 40);
   p.downT = 0; p.respawned = (p.respawned || 0) + 1;
   // perde metade dos materiais brutos carregados
