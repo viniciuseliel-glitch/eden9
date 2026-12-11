@@ -45,6 +45,7 @@ export class UI {
   // ------------------------------------------------------------ mensagens
   log(e) {
     if (e.kind === 'pet' && e.por && e.por !== this.G.sess.myId) return; // achados do pet só para o dono
+    if (e.n) { this.vistos ||= new Set(); if (this.vistos.has(e.n)) return; this.vistos.add(e.n); } // não repetir a mesma fala
     const tipos = { vesta: 'VESTA', diario: 'Silentes', alerta: 'Alerta', conquista: '🏆', missao: '✔', info: '•', marco: '★', pet: '🐾' };
     const el = document.createElement('div');
     el.className = 'fala ' + e.kind;

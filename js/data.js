@@ -239,6 +239,21 @@ export const META_FALAS = [
   'Recebi uma mensagem da Arca: "obrigado". Só isso. Guardei.',
   'Encontraram sementes da Terra no porão da Arca. A fruta-vidro vai ter concorrência.',
 ];
+// VESTA ao amanhecer (a partir do 3º dia), uma por manhã, em ordem
+export const VESTA_MANHA = [
+  'Bom dia. Sobrevivemos a mais uma noite. Eu contei cada minuto, por hábito.',
+  'O vento mudou de direção esta noite. Turbinas vão gostar.',
+  'Medi a temperatura do solo: está subindo meio grau por semana perto da base. Somos nós.',
+  'Uma lanterna-de-raiz floresceu do lado da cápsula. Acho que ela gosta da nossa luz.',
+  'Lembrete amigável: comida não cresce sozinha. Bom, aqui cresce. Mas precisa de água.',
+  'Ouvi algo nas ruínas esta noite. Provavelmente o vento. Provavelmente.',
+  'A estrela vizinha está calma hoje. Bom dia para construir longe de casa.',
+  'Se a fábrica parece bagunçada, está ótima. Fábrica arrumada é fábrica parada.',
+  'Os sensores da Arca dizem que o planeta tem uma estação seca chegando. Daqui a uns 300 anos.',
+  'Eu andei pensando: se os Silentes dormem com o planeta, será que sonham com a gente?',
+  'Mais um dia. A Arca não diz, mas está orgulhosa.',
+  'Dica de quem não tem pernas: esteiras economizam muitas caminhadas.',
+];
 export const RUIN_LOGS = [
   'Fragmento 1 — "Plantamos a luz nas raízes. A noite deixou de ter medo."',
   'Fragmento 2 — "O céu trouxe o metal que cai. Construímos torres para ouvi-lo."',

@@ -1,5 +1,5 @@
 // Missões, recompensas, ruínas dos Silentes e conquistas.
-import { MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS } from '../data.js';
+import { VESTA_MANHA, MISSIONS, RUIN_LOGS, ACHIEVEMENTS, COLONOS_TOTAL, META_FALAS, TECHS, ITEMS } from '../data.js';
 import { rt, pushLog, invAdd, dayNumber, isDark, sunLevel, rand, hasTech } from './core.js';
 
 // missão atual: roteiro (MISSIONS) e, depois dele, metas infinitas geradas (s.meta)
@@ -99,7 +99,18 @@ export function storyTick(s, world) {
     if (d === 1) pushLog(s, 'vesta', 'O sol está indo embora. Vai esfriar rápido: fique perto da cápsula ou de um aquecedor.');
     else if (d === 2) pushLog(s, 'vesta', 'Segunda noite. Repare nas plantas: elas acendem quando o sol some.');
   }
+  if (!escuro && ev.noite) {
+    // amanheceu
+    const d = dayNumber(s);
+    if (d >= 3) { const i = (ev.manha || 0); ev.manha = i + 1; pushLog(s, 'vesta', VESTA_MANHA[i % VESTA_MANHA.length]); }
+  }
   if (!escuro) ev.noite = false;
+  // ajudantes
+  const nb = Object.keys(s.bots || {}).length;
+  if (nb >= 1 && !ev.drone1) { ev.drone1 = true; pushLog(s, 'vesta', 'Seu primeiro drone! Ele recarrega no hangar, então mantenha o hangar com energia. Toque no hangar para dar upgrades.'); }
+  if (nb >= 3 && !ev.drone3) { ev.drone3 = true; pushLog(s, 'vesta', 'Três drones zumbindo pela base. Agora sim parece uma colônia.'); }
+  if (Object.keys(s.pets || {}).length && !ev.pet1) { ev.pet1 = true; pushLog(s, 'vesta', 'Um Lumi! Eles seguem quem chocou o ovo, farejam coisas úteis e aquecem no frio. Dê comida na Mochila para ele crescer.'); }
+  if (!ev.semBat && Object.values(s.bots || {}).some(b => b.est === 'casa' && b.bat < 15)) { ev.semBat = true; pushLog(s, 'alerta', 'Um drone está parado sem bateria. Hangar sem energia não recarrega: ligue-o com cabo a uma rede com geração.'); }
   const apagao = r.nets.some(n => n.dem > 0.5 && n.sat < 0.5);
   if (apagao && (!ev.apagao || s.time - ev.apagao > 240)) {
     ev.apagao = s.time;
