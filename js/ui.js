@@ -364,8 +364,9 @@ export class UI {
     const sim = this.sim;
     let html = `<p style="margin-top:0;opacity:.8">${d.desc}</p>`;
     if (d.conn) {
-      const sat = sim.satOf(s, this.w, id);
       const n = sim.netStats(s, this.w, id);
+      // sem geração nem bateria na rede = sem energia, mesmo que o prédio não esteja pedindo nada agora
+      const sat = n && (n.gen > 0.01 || n.stored > 0.5) ? sim.satOf(s, this.w, id) : 0;
       const usa = d.power < 0;
       const estado = b.off ? '⏸ Desligada' : usa ? (sat > 0.99 ? '🟢 Energia ok' : sat > 0.01 ? `🟠 Energia ${Math.round(sat * 100)}%` : '🔴 Sem energia — ligue com um cabo') : (b.gen ? `⚡ Gerando ${fmt(b.gen)} kW` : '');
       html += `<div>${estado}</div>`;
