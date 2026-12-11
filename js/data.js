@@ -39,9 +39,9 @@ export const ITEMS = {
 };
 
 export const CROPS = {
-  batata: { nome: 'Batata-rubra', tempo: 110, colheita: { batata: 4, sem_batata: 2 }, cor: '#d4583c' },
-  alga:   { nome: 'Alga-luz', tempo: 80, colheita: { biomassa: 6, sem_alga: 2 }, cor: '#4dffc3', o2: true },
-  fruta:  { nome: 'Fruta-vidro', tempo: 150, colheita: { frutavidro: 4, sem_fruta: 2 }, cor: '#8ff5ff' },
+  batata: { nome: 'Batata-rubra', tempo: 80, colheita: { batata: 4, sem_batata: 2 }, cor: '#d4583c' },
+  alga:   { nome: 'Alga-luz', tempo: 70, colheita: { biomassa: 6, sem_alga: 2 }, cor: '#4dffc3', o2: true },
+  fruta:  { nome: 'Fruta-vidro', tempo: 120, colheita: { frutavidro: 4, sem_fruta: 2 }, cor: '#8ff5ff' },
 };
 
 // Recursos do chão (jazidas). id → item gerado
@@ -60,7 +60,7 @@ export const RECIPES = {
   // fundição (escolhida automaticamente pela entrada)
   f_ferro:   { maq: 'fundicao', nome: 'Barra de ferro', in: { ferro_min: 1 }, out: { ferro: 1 }, t: 2.5 },
   f_cobre:   { maq: 'fundicao', nome: 'Barra de cobre', in: { cobre_min: 1 }, out: { cobre: 1 }, t: 2.5 },
-  f_silicio: { maq: 'fundicao', nome: 'Silício', in: { quartzo: 2 }, out: { silicio: 1 }, t: 3.5 },
+  f_silicio: { maq: 'fundicao', nome: 'Silício', in: { quartzo: 1 }, out: { silicio: 1 }, t: 3 },
   f_aco:     { maq: 'fundicao', nome: 'Aço', in: { ferro: 2, carbono: 1 }, out: { aco: 1 }, t: 5, tech: 'aco' },
   // purificador
   p_agua:    { maq: 'purificador', nome: 'Água', in: { gelo: 1 }, out: { agua: 2 }, t: 3 },
@@ -86,7 +86,7 @@ export const BUILDINGS = {
                  desc: 'Queima biomassa ou carbono: 9 kW sob demanda.' },
   geotermico:  { nome: 'Gerador geotérmico', w: 2, h: 2, cat: 'energia', conn: true, power: 25, cost: { aco: 20, motor: 4, circuito: 10 }, tech: 'geotermico', sobre: 7,
                  desc: '25 kW constantes. Precisa ficar sobre uma fenda geotérmica.' },
-  bateria:     { nome: 'Bateria', w: 1, h: 1, cat: 'energia', conn: true, power: 0, cap: 600, cost: { placa: 4, cobre: 6, circuito: 2 },
+  bateria:     { nome: 'Bateria', w: 1, h: 1, cat: 'energia', conn: true, power: 0, cap: 600, cost: { placa: 4, fio: 3, circuito: 1 },
                  desc: 'Guarda 600 kJ. Segura a base durante a noite.' },
   poste:       { nome: 'Poste de energia', w: 1, h: 1, cat: 'energia', conn: true, power: 0, cost: { ferro: 2, fio: 1 },
                  desc: 'Leva cabos mais longe (alcance 14).' },
@@ -102,21 +102,21 @@ export const BUILDINGS = {
                  desc: 'Planta sementes. Precisa de água e luz (sol ou lâmpada).' },
   purificador: { nome: 'Purificador', w: 2, h: 2, cat: 'producao', conn: true, power: -1.5, cost: { placa: 5, fio: 3, circuito: 1 },
                  desc: 'Derrete gelo e filtra: 1 gelo → 2 água.' },
-  perfuratriz: { nome: 'Perfuratriz', w: 2, h: 2, cat: 'producao', conn: true, power: -3, cost: { placa: 6, engrenagem: 4, circuito: 1 },
+  perfuratriz: { nome: 'Perfuratriz', w: 2, h: 2, cat: 'producao', conn: true, power: -3, cost: { placa: 4, engrenagem: 3, circuito: 1 },
                  desc: 'Sobre uma jazida, extrai minério e solta na frente (seta).' },
   fundicao:    { nome: 'Fundição', w: 2, h: 2, cat: 'producao', conn: true, power: -4, cost: { ferro: 6, placa: 4 },
                  desc: 'Funde minério em barras. Recebe pela esteira e solta na frente.' },
-  montadora:   { nome: 'Montadora', w: 2, h: 2, cat: 'producao', conn: true, power: -5, cost: { placa: 10, engrenagem: 6, circuito: 4 },
+  montadora:   { nome: 'Montadora', w: 2, h: 2, cat: 'producao', conn: true, power: -5, cost: { placa: 6, engrenagem: 4, circuito: 2 },
                  desc: 'Monta peças pela receita escolhida.' },
   esteira:     { nome: 'Esteira', w: 1, h: 1, cat: 'logistica', conn: false, power: 0, cost: { ferro: 1 }, arrastar: true,
                  desc: 'Leva itens na direção da seta. Arraste para fazer várias.' },
-  armazem:     { nome: 'Armazém', w: 2, h: 2, cat: 'logistica', conn: false, power: 0, capacidade: 600, cost: { placa: 8 },
+  armazem:     { nome: 'Armazém', w: 2, h: 2, cat: 'logistica', conn: false, power: 0, capacidade: 600, cost: { ferro: 6, placa: 2 },
                  desc: 'Guarda 600 itens. Recebe de esteiras. Construções usam o que está nele.' },
   hangar:      { nome: 'Hangar de drones', w: 2, h: 2, cat: 'logistica', conn: true, power: -2, capacidade: 200, cost: { placa: 12, circuito: 4, engrenagem: 6 },
                  desc: 'Base de até 3 drones ajudantes. Recarrega as baterias deles e guarda o que trazem.' },
   laboratorio: { nome: 'Laboratório', w: 2, h: 2, cat: 'pesquisa', conn: true, power: -3, cost: { placa: 12, circuito: 6, silicio: 6 },
                  desc: 'Transforma circuitos em dados de pesquisa.' },
-  antena:      { nome: 'Antena de longo alcance', w: 3, h: 3, cat: 'pesquisa', conn: true, power: -60, cost: { aco: 120, circuito: 80, motor: 30, silicio: 60 }, tech: 'antena',
+  antena:      { nome: 'Antena de longo alcance', w: 3, h: 3, cat: 'pesquisa', conn: true, power: -60, cost: { aco: 80, circuito: 50, motor: 20, silicio: 40 }, tech: 'antena',
                  desc: 'Fala com a Arca Meridiana. Precisa de 60 kW.' },
 };
 
@@ -133,7 +133,7 @@ export const BUILD_CATS = [
 export const START_UNLOCKED = ['solar', 'poste', 'oxigenador'];
 
 export const START_INV = {
-  placa: 16, fio: 14, circuito: 4, silicio: 4, ferro: 10, racao: 4, agua: 6, sem_batata: 3, medkit: 1,
+  placa: 16, fio: 20, circuito: 4, silicio: 4, ferro: 10, racao: 4, agua: 6, sem_batata: 3, medkit: 1,
 };
 
 // Tecnologias (custo em dados de pesquisa)
@@ -143,11 +143,11 @@ export const TECHS = {
   perfura2:     { nome: 'Brocas de diamante', custo: 40, desc: 'Perfuratrizes 60% mais rápidas.' },
   esteira2:     { nome: 'Esteiras magnéticas', custo: 35, desc: 'Esteiras 60% mais rápidas.' },
   aco:          { nome: 'Metalurgia do aço', custo: 50, desc: 'Fundição faz aço (2 ferro + 1 carbono).' },
-  motor:        { nome: 'Motores', custo: 60, req: ['aco'], desc: 'Montadora faz motores.' },
+  motor:        { nome: 'Motores', custo: 50, req: ['aco'], desc: 'Montadora faz motores.' },
   bateria2:     { nome: 'Células densas', custo: 45, desc: 'Baterias guardam o dobro.' },
   solar2:       { nome: 'Fotovoltaica silente', custo: 70, req: ['solar_base'], desc: 'Painéis 50% mais fortes, mesmo com poeira.' },
   geotermico:   { nome: 'Geotermia', custo: 90, req: ['aco', 'motor'], libera: ['geotermico'], desc: 'Energia enorme das fendas.' },
-  antena:       { nome: 'Comunicação orbital', custo: 150, req: ['motor'], libera: ['antena'], desc: 'O caminho até a Arca.' },
+  antena:       { nome: 'Comunicação orbital', custo: 100, req: ['motor'], libera: ['antena'], desc: 'O caminho até a Arca.' },
 };
 // tech "virtual" sempre pronta (para requisitos)
 export const ALWAYS_TECH = ['solar_base'];
@@ -179,8 +179,8 @@ export const MISSIONS = [
     falaInicio: 'A ração acaba. Canteiro, água e luz. Gelo vira água no purificador.',
     falaFim: 'Comida que você mesma(o) plantou. A Arca teria orgulho.',
     recompensa: { libera: ['aquecedor', 'montadora'], itens: { sem_fruta: 2, ovo_lumi: 1 } } },
-  { id: 'm6', dica: 'Baterias guardam energia para a noite. Fique perto da cápsula ou de um aquecedor quando esfriar.', titulo: 'A primeira noite', texto: 'Sobreviva até o amanhecer do dia 2.',
-    obj: { tipo: 'dia', n: 2 },
+  { id: 'm6', dica: 'Bateria (aba ⚡ Energia) + 🔌 Cabo até a rede. De dia ela carrega; à noite mantém o oxigenador ligado. No frio, fique perto da cápsula ou de um aquecedor.', titulo: 'A primeira noite', texto: 'Construa uma Bateria e ligue-a à rede para atravessar a noite.',
+    obj: { tipo: 'energizado', id: 'bateria', n: 1 },
     falaInicio: 'A noite aqui é longa e fria. Baterias guardam o sol de hoje para o escuro.',
     falaFim: 'Você viu? As plantas brilham. Este lugar não está morto.',
     recompensa: { libera: ['laboratorio', 'hangar'] } },

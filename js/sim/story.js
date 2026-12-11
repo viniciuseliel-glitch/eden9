@@ -156,12 +156,23 @@ export function gerarMeta(s, world) {
       const tipo = ok[Math.floor(rand(s) * ok.length)];
       if (!tipo) continue;
       const tem = Object.values(s.b).filter(b => b.type === tipo).length;
-      const mais = tipo === 'esteira' ? Math.round(10 * lvl) : Math.max(1, Math.round(1.5 * lvl));
+      // construções caras (habitat, geotérmico) pedem menos unidades
+      const caro = tipo === 'habitat' || tipo === 'geotermico';
+      const mais = tipo === 'esteira' ? Math.round(10 * lvl) : Math.max(1, Math.round((caro ? 0.6 : 1.5) * lvl));
       obj = { tipo: 'construir', id: tipo, n: tem + mais };
       titulo = 'Expansão da base'; texto = `Tenha ${tem + mais} construções do tipo ${tipo === 'esteira' ? 'esteira' : tipo} (agora: ${tem}).`;
     } else if (t === 'geracao') {
-      const atual = Math.max(0, ...r.nets.map(x => x.gen));
-      const alvo = Math.max(20, Math.round((atual * 1.25 + 10) / 5) * 5);
+      // cresce de forma linear: o que a rede já gera (ou ~85% do instalado, que é o que sai ao meio-dia) + um degrau
+      let inst = 0;
+      for (const b of Object.values(s.b)) {
+        if (b.off) continue;
+        if (b.type === 'solar') inst += 4 * (hasTech(s, 'solar2') ? 1.5 : 1);
+        else if (b.type === 'turbina') inst += 3.5 * 0.6;
+        else if (b.type === 'geotermico') inst += 25;
+        else if (b.type === 'gerador_bio') inst += 9;
+      }
+      const atual = Math.max(0, inst * 0.85, ...r.nets.map(x => x.gen));
+      const alvo = Math.max(20, Math.round((atual + 8 + 4 * lvl) / 5) * 5);
       obj = { tipo: 'geracao', n: alvo };
       titulo = 'Mais energia'; texto = `Gere ${alvo} kW ao mesmo tempo numa rede.`;
     } else if (t === 'colher') {
@@ -171,15 +182,19 @@ export function gerarMeta(s, world) {
     } else if (t === 'pesquisa') {
       const falta = Object.keys(TECHS).filter(k => !s.techs.includes(k));
       if (!falta.length) continue;
+      // com dados sobrando a meta seria instantânea: sorteia outra
+      if (s.dados >= Math.min(...falta.map(k => TECHS[k].custo))) continue;
       obj = { tipo: 'pesquisas', n: s.techs.length + 1 };
       titulo = 'Ciência da colônia'; texto = 'Pesquise mais uma tecnologia.';
     }
   }
   if (!obj) { const base = s.stats.produced.placa || 0; obj = { tipo: 'produzir', item: 'placa', n: base + 50, base }; titulo = 'Encomenda da Arca: Placa'; texto = 'Produza 50 placas.'; }
-  const colonos = Math.round(30 + 20 * lvl);
+  let colonos = Math.round(30 + 20 * lvl);
+  // todos acordados: o excedente vira terraformação (+3% do que falta), que se aproxima de 100% sem chegar
+  if (s.colonos >= COLONOS_TOTAL) colonos = Math.max(1, Math.round((100 - (s.terra || 0)) * 200 * 0.03));
   return {
     id: 'meta' + n, meta: true, titulo, texto, obj,
     falaFim: META_FALAS[n % META_FALAS.length],
-    recompensa: { dados: Math.round(15 + 8 * lvl), colonos },
+    recompensa: { dados: Math.round(10 + 5 * lvl), colonos },
   };
 }

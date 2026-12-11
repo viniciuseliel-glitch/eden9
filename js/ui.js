@@ -518,5 +518,5 @@ export class UI {
 }
 
 // terraformação se aproxima de 100% sem nunca chegar: o planeta sempre pode melhorar
-function terraPct(t) { return (100 * (1 - Math.exp(-t / 150))).toFixed(1); }
+function terraPct(t) { return Math.min(99.9, t || 0).toFixed(1); } // gerarMeta soma 3% do que falta: nunca chega a 100
 function escapar(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
