@@ -85,7 +85,8 @@ const BUB_FS = /* glsl */`
 uniform vec3 uCol; uniform float uOp; uniform float uTime;
 varying vec3 vN; varying vec3 vV; varying vec3 vP;
 void main() {
-  float f = pow( 1.0 - abs( dot( vN, vV ) ), 2.2 );
+  // max(0): de frente, o arredondamento deixava a base < 0 e pow() dava NaN (quadrados pretos no bloom)
+  float f = pow( max( 0.0, 1.0 - abs( dot( normalize( vN ), normalize( vV ) ) ) ), 2.2 );
   float hex = smoothstep( 0.92, 1.0, abs( sin( vP.x * 14.0 + vP.y * 6.0 ) * sin( vP.z * 14.0 - vP.y * 6.0 ) ) );
   float wave = 0.65 + 0.35 * sin( uTime * 1.4 - vP.y * 6.0 );
   float a = ( f * 0.9 + hex * 0.12 + 0.025 ) * uOp * wave;

@@ -168,7 +168,7 @@ export class UI {
     document.body.classList.toggle('com-acao', !!recurso); // no celular as falas sobem para não ficar sob o botão
     if (recurso) {
       const b = document.createElement('button');
-      b.innerHTML = `⛏ Coletar<br><small>${escapar(recurso.nome)}</small>`;
+      b.innerHTML = `<span class="ic">⛏</span>Coletar<small>${escapar(recurso.nome)}</small>`;
       const on = (e) => { e.preventDefault(); this.G.coletarSegurando(true); };
       const off = () => this.G.coletarSegurando(false);
       b.addEventListener('pointerdown', on);

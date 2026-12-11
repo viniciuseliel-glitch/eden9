@@ -101,7 +101,7 @@ void main() {
   if ( uNight > 0.01 ) {
     float sv = uNight * above * ( 1.0 - uDust );
     vec3 bandN = normalize( vec3( 0.35, 0.25, 0.9 ) );
-    float band = exp( -pow( dot( d, bandN ) * 3.2, 2.0 ) );
+    float bq = dot( d, bandN ) * 3.2; float band = exp( -bq * bq ); // pow(negativo) é indefinido em GLSL
     float bn = vnoise( d * 9.0 ) * 0.6 + vnoise( d * 23.0 ) * 0.4;
     col += vec3( 0.18, 0.16, 0.32 ) * band * bn * 0.35 * sv;
     col += ( starLayer( d, 210.0, 0.93, 1.4 ) + starLayer( d, 90.0, 0.975, 2.6 ) * ( 0.6 + band ) ) * sv;

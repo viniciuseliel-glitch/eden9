@@ -508,21 +508,50 @@ cv.addEventListener('pointerup', fimToque);
 cv.addEventListener('pointercancel', fimToque);
 cv.addEventListener('wheel', (e) => { e.preventDefault(); G.cam.distT = Math.max(8, Math.min(60, G.cam.distT * (1 + Math.sign(e.deltaY) * 0.12))); }, { passive: false });
 
-// joystick virtual
-const joy = $('joystick'), manche = $('manche');
-let joyId = null;
-joy.addEventListener('pointerdown', (e) => { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); moverJoy(e); G.walkTo = null; });
+// joystick virtual flutuante: encostou na zona (metade de baixo à esquerda), a base aparece sob o dedo.
+// Toque curto sem arrastar vale como toque no mundo (coletar, andar até, abrir máquina).
+const joy = $('joystick'), joyBase = $('joy-base'), manche = $('manche');
+let joyId = null, joyC = null, joy0 = null;
+const JOY_R = () => joyBase.offsetWidth / 2 - 8;
+joy.addEventListener('pointerdown', (e) => {
+  if (joyId !== null) return;
+  joyId = e.pointerId; joy.setPointerCapture(e.pointerId);
+  joy0 = { x: e.clientX, y: e.clientY, t: performance.now(), longe: false };
+  const z = joy.getBoundingClientRect(), r = JOY_R() + 8;
+  // centro da base onde o dedo encostou (sem deixar a base sair da zona)
+  joyC = { x: Math.max(z.left + r, Math.min(z.right - r, e.clientX)), y: Math.max(z.top + r, Math.min(z.bottom - r, e.clientY)) };
+  joyBase.style.left = (joyC.x - z.left - r) + 'px'; joyBase.style.top = (joyC.y - z.top - r) + 'px'; joyBase.style.bottom = 'auto';
+  joy.classList.add('ativo');
+  moverJoy(e);
+});
 joy.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) moverJoy(e); });
-const soltaJoy = (e) => { if (e.pointerId !== joyId) return; joyId = null; G.joy.x = G.joy.z = 0; manche.style.transform = ''; };
+const soltaJoy = (e) => {
+  if (e.pointerId !== joyId) return;
+  joyId = null; G.joy.x = G.joy.z = 0; manche.style.transform = '';
+  joy.classList.remove('ativo'); joyBase.style.left = joyBase.style.top = joyBase.style.bottom = '';
+  if (e.type === 'pointerup' && joy0 && !joy0.longe && performance.now() - joy0.t < 350 && G.R && G.sess) tocarMundo(G.R.pick(e.clientX, e.clientY));
+  joy0 = null;
+};
 joy.addEventListener('pointerup', soltaJoy);
 joy.addEventListener('pointercancel', soltaJoy);
 function moverJoy(e) {
-  const r = joy.getBoundingClientRect();
-  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-  const max = r.width / 2 - 10, m = Math.hypot(dx, dy);
-  if (m > max) { dx *= max / m; dy *= max / m; }
+  let dx = e.clientX - joyC.x, dy = e.clientY - joyC.y;
+  const max = JOY_R(), m = Math.hypot(dx, dy);
+  if (joy0 && Math.hypot(e.clientX - joy0.x, e.clientY - joy0.y) > 10) { if (!joy0.longe) G.walkTo = null; joy0.longe = true; }
+  if (!joy0?.longe) { G.joy.x = G.joy.z = 0; manche.style.transform = ''; return; }
+  if (m > max) {
+    // dedo passou da borda: a base acompanha (não precisa voltar o dedo para o centro)
+    const z = joy.getBoundingClientRect(), r = max + 8, ex = m - max;
+    joyC.x = Math.max(z.left + r, Math.min(z.right - r, joyC.x + dx / m * ex));
+    joyC.y = Math.max(z.top + r, Math.min(z.bottom - r, joyC.y + dy / m * ex));
+    joyBase.style.left = (joyC.x - z.left - r) + 'px'; joyBase.style.top = (joyC.y - z.top - r) + 'px';
+    dx = e.clientX - joyC.x; dy = e.clientY - joyC.y;
+    const m2 = Math.hypot(dx, dy); if (m2 > max) { dx *= max / m2; dy *= max / m2; }
+  }
   manche.style.transform = `translate(${dx}px, ${dy}px)`;
-  G.joy.x = dx / max; G.joy.z = dy / max;
+  // curva suave: pouco desvio = andar devagar e preciso; borda = velocidade total
+  const n = Math.min(1, Math.hypot(dx, dy) / max), k = n < 0.12 ? 0 : Math.min(1, (n - 0.12) / 0.78);
+  G.joy.x = n ? dx / (n * max) * k : 0; G.joy.z = n ? dy / (n * max) * k : 0;
 }
 
 // ------------------------------------------------------------------ movimento do jogador
