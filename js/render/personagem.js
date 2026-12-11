@@ -698,7 +698,7 @@ export function createCharacter({ cor = '#ffb347', isMe = false, quality = 'medi
     const lampOn = dark && !dead;
     const bm = lampOn ? M.lampOn : M.lampOff;
     if (bulb.material !== bm) bulb.material = bm;
-    if (lanterna) lanterna.intensity = damp(lanterna.intensity, lampOn ? 28 : 0, 5, dt);
+    if (lanterna) lanterna.intensity = damp(lanterna.intensity, lampOn ? 18 : 0, 5, dt);
 
     // ---- partículas
     const gy = group.matrixWorld.elements[13];
