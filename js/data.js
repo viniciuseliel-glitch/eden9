@@ -238,6 +238,18 @@ export const META_FALAS = [
   'O planeta está mudando. O ar perto da base tem um pouco mais de oxigênio a cada dia.',
   'Recebi uma mensagem da Arca: "obrigado". Só isso. Guardei.',
   'Encontraram sementes da Terra no porão da Arca. A fruta-vidro vai ter concorrência.',
+  'A engenheira-chefe acordou e já reclamou do jeito que você passa os cabos. Bom sinal.',
+  'Os colonos batizaram a planície de "Praça Kai". Não fui eu que sugeri. Talvez um pouco.',
+  'Primeiro casamento do planeta: debaixo de uma lanterna-de-raiz. Os Silentes não reclamaram.',
+  'Um grupo quer explorar a tundra. Eu disse que lá faz frio. Eles disseram "é por isso".',
+  'Pedido da Arca: mais luz na base à noite. Crianças têm medo do brilho roxo no horizonte.',
+  'O médico da colônia acordou. Ele quer saber quem anda comendo batata crua.',
+  'Hoje os colonos fizeram uma corrida em volta da cápsula. A cápsula ganhou, ela não se mexe.',
+  'Alguém plantou uma fruta-vidro no telhado de um habitat. Está crescendo. Ninguém sabe como.',
+  'Os drones ganharam nomes. O coletor agora se chama Teimoso. Combina.',
+  'Um colono jura que viu um Lumi selvagem. Vou fingir que não sei de nada.',
+  'Estamos tirando mais oxigênio do planeta do que a Arca jamais produziu. A Arca está com ciúme.',
+  'Um velho astrônomo acordou e chorou olhando as duas luas. Disse que valeu os 200 anos de sono.',
 ];
 // VESTA ao amanhecer (a partir do 3º dia), uma por manhã, em ordem
 export const VESTA_MANHA = [
@@ -253,6 +265,12 @@ export const VESTA_MANHA = [
   'Eu andei pensando: se os Silentes dormem com o planeta, será que sonham com a gente?',
   'Mais um dia. A Arca não diz, mas está orgulhosa.',
   'Dica de quem não tem pernas: esteiras economizam muitas caminhadas.',
+  'Choveu poeira de cristal na tundra esta noite. Parecia neve. Não era neve.',
+  'Os sensores captaram um pulso vindo do subsolo. Uma batida. Depois nada. Igual a um coração.',
+  'Bom dia. Se a fábrica estiver parada, me pergunte por quê. Eu sempre sei. Quase sempre.',
+  'O Lumi dormiu encostado no aquecedor. Eu não tenho câmeras de fofura, mas se tivesse…',
+  'Hoje faz um ano-padrão da partida da Terra. Lá, alguém ainda olha para cá. Acho.',
+  'As ruínas brilharam mais forte quando você ligou a última máquina. Coincidência é uma palavra bonita.',
 ];
 export const RUIN_LOGS = [
   'Fragmento 1 — "Plantamos a luz nas raízes. A noite deixou de ter medo."',

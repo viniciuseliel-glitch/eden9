@@ -64,7 +64,8 @@ export function storyTick(s, world) {
       if ((ru.x - p.x) ** 2 + (ru.z - p.z) ** 2 < 3.6 ** 2) {
         s.stats.ruins.push(ru.i);
         s.dados += 15;
-        pushLog(s, 'diario', RUIN_LOGS[ru.i % RUIN_LOGS.length], { ruin: ru.i, por: p.nome });
+        // fragmentos na ordem das visitas (a história se lê do 1 ao 8 em qualquer planeta)
+        pushLog(s, 'diario', RUIN_LOGS[(s.stats.ruins.length - 1) % RUIN_LOGS.length], { ruin: ru.i, por: p.nome });
       }
     }
   }
