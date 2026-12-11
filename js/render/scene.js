@@ -293,8 +293,10 @@ export function createScene(canvas, quality) {
     env.fogCol.lerp(skyU.uDustCol.value, clamp(dustV * 1.3, 0, 1));
     scene.fog.color.copy(env.fogCol);
     const near = cam.dist * 0.9 + 26, far = near + 175;
-    scene.fog.near = lerp(near, 1, clamp(dustV * 1.15, 0, 1));
-    scene.fog.far = lerp(far, 20, clamp(dustV * 1.1, 0, 1));
+    // na tempestade a visão fecha em volta do JOGADOR (a névoa conta a partir da câmera, que fica a cam.dist dele)
+    const cd = cam.dist || 20;
+    scene.fog.near = lerp(near, cd * 0.55, clamp(dustV * 1.15, 0, 1));
+    scene.fog.far = lerp(far, cd + 16, clamp(dustV * 1.1, 0, 1));
 
     renderer.toneMappingExposure = lerp(1.0, 1.2, env.night);
     if (bloom) {
@@ -319,7 +321,7 @@ export function createScene(canvas, quality) {
         }
         p.needsUpdate = true;
         dust.position.set(Math.round(target.x), target.y - 4, Math.round(target.z));
-        dust.material.uniforms.uOp.value = smooth(0.03, 0.7, dustV) * 0.55;
+        dust.material.uniforms.uOp.value = smooth(0.03, 0.7, dustV) * 0.4;
         dust.material.uniforms.uCol.value.copy(skyU.uDustCol.value).multiplyScalar(1.5);
         dust.material.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
       }
