@@ -48,3 +48,21 @@ console.log(ok2 ? 'divisor ok' : 'FALHA divisor', a, b2, c); if (!ok2) process.e
   console.log(ok4 ? 'descarregador direto ok' : 'FALHA descarregador direto', JSON.stringify(a1.buf), JSON.stringify(a2.buf));
   if (!ok4) process.exit(1);
 }
+
+// ---- fundição → descarregador → montadora (dica da missão 7)
+{
+  const Y4 = Y + 24;
+  let X4 = 60;
+  for (; X4 < 150; X4++) { let livre = true; for (let dx = -3; dx <= 4; dx++) for (let dy = -2; dy <= 3; dy++) if (!sim.canPlace(s, w, 'esteira', X4 + dx, Y4 + dy, 0).ok) livre = false; if (livre) break; }
+  Object.assign(p.inv, { placa: 30, engrenagem: 20, circuito: 10, ferro: 100 });
+  s.unlocked.push('fundicao', 'montadora');
+  ok('fundicao', X4 - 2, Y4, 0); ok('descarregador', X4, Y4, 0); ok('montadora', X4 + 1, Y4, 0);
+  const fu = B(X4 - 2, Y4), mo = B(X4 + 1, Y4);
+  sim.applyAction(s, w, pid, { k: 'recipe', id: mo.id, r: 'm_placa' }, T);
+  mo.recipe = mo.recipe || 'm_placa';
+  fu.out = { ferro: 6 };
+  for (let t = 0; t < 40; t++) sim.step(s, w);
+  const ok5 = (mo.buf.ferro || 0) + (mo.cur ? 2 : 0) + (mo.out?.placa || 0) * 2 >= 4 && !(fu.out.ferro > 2);
+  console.log(ok5 ? 'fundição→montadora ok' : 'FALHA fundição→montadora', JSON.stringify(fu.out), JSON.stringify(mo.buf));
+  if (!ok5) process.exit(1);
+}

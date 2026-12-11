@@ -188,7 +188,7 @@ export const MISSIONS = [
     falaInicio: 'A noite aqui é longa e fria. Baterias guardam o sol de hoje para o escuro.',
     falaFim: 'Você viu? As plantas brilham. Este lugar não está morto.',
     recompensa: { libera: ['laboratorio', 'hangar'] } },
-  { id: 'm7', dica: 'Montadora: escolha a receita Placa e alimente com barras de ferro (esteira ou à mão).', titulo: 'Linha de montagem', texto: 'Produza 20 Placas numa Montadora.',
+  { id: 'm7', dica: 'Montadora: escolha a receita Placa e alimente com barras de ferro (esteira ou à mão). Dica: um Descarregador 📤 encostado na fundição passa as barras direto para a montadora.', titulo: 'Linha de montagem', texto: 'Produza 20 Placas numa Montadora.',
     obj: { tipo: 'produzir', item: 'placa', n: 20 },
     falaInicio: 'Montadora: escolha a receita, alimente pela esteira, colha peças.',
     falaFim: 'Agora podemos pensar em vez de só sobreviver.',
