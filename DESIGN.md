@@ -18,7 +18,9 @@ civilização que sumiu** (os *Silentes*). Os monólitos deles reagem à energia
 4. **O Sinal** — um monólito pulsa quando a rede passa de 50 kW. Diários dos Silentes.
 5. **Tempestade** — tempestades de poeira cortam o solar; baterias e geradores salvam a base.
 6. **A Ponte** — construir a Antena de Longo Alcance e o Elevador de Carga para acordar e descer os colonos.
-7. **Éden** (final) — escolher: terraformar o planeta ou dividi-lo com o que os Silentes deixaram dormindo.
+7. **Éden** (contínuo) — **o jogo nunca acaba** (pedido do usuário). Depois da Antena, metas infinitas geradas
+   (encomendas da Arca, expansão, energia, colheitas, pesquisa) acordam os 4.000 colonos aos poucos e depois seguem
+   aumentando a terraformação (que se aproxima de 100% sem nunca chegar). Novos atos podem ser adicionados, mas sem tela de fim.
 
 Cada missão dá recompensas (projetos novos, itens) e uma fala da VESTA. Ruínas espalhadas dão **fragmentos de
 diário** (lore) e **pontos de pesquisa**.
@@ -29,6 +31,15 @@ diário** (lore) e **pontos de pesquisa**.
 - **Longo (horas)**: árvore de tecnologia, base crescendo, energia escalando, mistério dos Silentes, final.
 - Feedback forte: brilho, partículas, sons, contadores "+3 ferro", conquistas, o mundo muda à noite.
 - Pressão leve e justa: O₂ e comida caem devagar; a noite esfria; tempestades avisam antes.
+
+## Ajudantes (pedido do usuário: bots e pets com upgrades)
+- **Hangar de drones** (liberado na missão 6): até 3 drones por hangar, recarrega as baterias deles e guarda o que trazem.
+  - Drone **coletor**: coleta minério/plantas no alcance do hangar (filtro opcional por recurso).
+  - Drone **entregador**: abastece máquinas com o estoque da base e recolhe a produção.
+  - Drone **jardineiro**: rega, semeia e colhe os canteiros.
+  - Upgrades 1→5: velocidade, carga, alcance, bateria (circuito + placa/silício/aço/cristal).
+- **Pet Lumi** (ovo na recompensa da missão 5 ou achado no pântano): segue o dono, fareja itens, aquece no frio e brilha
+  à noite. Upgrades 1→5: brilho, faro, calor (biomassa, batata, fruta-vidro, cristal). Cada jogador tem o seu.
 
 ## Sobrevivência
 | Barra | Cai por | Recupera |

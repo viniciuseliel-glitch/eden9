@@ -14,6 +14,8 @@ publicado no GitHub Pages e **instalável** (PWA: botão "Instalar" no menu inic
 - **Grade**: o mundo é uma grade de `WORLD_SIZE`×`WORLD_SIZE` células (1 unidade = 1 célula). Construções ocupam células; cabos ligam construções (não células).
 - **Celular primeiro**: tudo jogável só com toque (joystick virtual, toque para interagir, pinça para zoom). Níveis de qualidade `baixa/média/alta` (sombras, bloom, nº de luzes, densidade de plantas) com escolha automática.
 - Texto do jogo em **português do Brasil**.
+- **O jogo é contínuo: nunca ter um "final" que encerra o jogo** (pedido do usuário). Depois do roteiro vêm metas infinitas (`gerarMeta` em `sim/story.js`).
+- Ajudantes: drones (`sim/bots.js`, construção `hangar`) e pet Lumi, com upgrades até o nível 5.
 
 ## Multiplayer (pedido do usuário: servidor no minipc)
 - **Servidor autoritativo no minipc**: serviço `eden9` em `/opt/eden9` (Node 20), PeerJS com ID fixo `eden9-srv-q8m2tz` via node-datachannel (mesmo esquema do `nucleo-ar`, sem abrir porta). Instalar: `bash servidor/instalar-minipc.sh`.
@@ -33,7 +35,8 @@ publicado no GitHub Pages e **instalável** (PWA: botão "Instalar" no menu inic
 | `sim/power.js` | redes elétricas (componentes ligados por cabo), geração/consumo/baterias |
 | `sim/factory.js` | máquinas, esteiras, receitas, armazenamento |
 | `sim/survival.js` | O₂, fome, sede, saúde, frio, clima |
-| `sim/story.js` | missões, diário da IA VESTA, ruínas |
+| `sim/story.js` | missões, metas infinitas, diário da IA VESTA, ruínas |
+| `sim/bots.js` | drones (coletor, entregador, jardineiro) e pet Lumi, upgrades |
 | `render/scene.js` | renderer, câmera, céu, sol/lua, ciclo dia-noite, neblina, pós-processamento |
 | `render/terrain.js` | malha do terreno, água/gelo, rochas |
 | `render/flora.js` | vegetação alienígena instanciada, bioluminescência, plantações |
@@ -51,7 +54,8 @@ publicado no GitHub Pages e **instalável** (PWA: botão "Instalar" no menu inic
 ## Testar
 - Servidor local: `python -m http.server 5630 -d eden9` → http://localhost:5630 (config `eden9` em `.claude/launch.json`).
 - `?debug` mostra fps e libera `window.__eden` (state, sim, render). `?seed=123` força a semente. `?novo` ignora o save.
-- `node eden9/tests/sim.test.mjs` testa a simulação (sem navegador).
+- Testes (sem navegador): `node tests/sim.test.mjs`, `node tests/bots.test.mjs`, `node tests/metas.test.mjs`, `node servidor/teste.mjs`.
+- Várias abas no mesmo planeta: `?debug&auto=online&pid=ana&nome=Ana` (pid troca a identidade só para teste).
 
 ## Regras para agentes
 - Nunca quebrar saves antigos sem migração em `save.js` (campo `state.v`).

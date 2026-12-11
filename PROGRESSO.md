@@ -1,32 +1,46 @@
 # ÉDEN-9 — progresso
 
 Prazo do usuário: continuar até **sexta 2026-12-11 às 07:00**. Retomada automática: tarefa agendada `eden9-continuar` (de hora em hora; pula se `eden9/.sessao-ativa` tiver menos de 45 min).
-Pedido extra do usuário (2026-12-10 23h): **o servidor deve rodar no minipc e o jogo deve ser multiplayer.**
+Pedidos do usuário que valem sempre:
+- servidor no minipc + jogo multiplayer;
+- **jogo contínuo, sem "final" que acabe o jogo**;
+- agente para gráficos dos personagens e movimentos (`eden-personagens`);
+- bots/pets que ajudam nas tarefas, com upgrades.
 Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (com evidência), `[!]` travado (com motivo).
 
+## No ar
+- Site: https://viniciuseliel-glitch.github.io/eden9/ (repo viniciuseliel-glitch/eden9, Pages na main)
+- Servidor: minipc, serviço `eden9` (/opt/eden9), PeerJS `eden9-srv-q8m2tz`, planeta público `EDEN`
+
 ## Feito
-- [x] (eden-planejador) CLAUDE.md, DESIGN.md, agentes `eden-*` (+ `eden-rede` para multiplayer)
-- [x] (eden-mundo) `js/noise.js`, `js/world.js` — teste: mesma semente = mesmo mundo; ferro/cobre/quartzo/gelo perto do início em 6 sementes; geração ~60 ms
-- [x] (eden-evolucao) `js/data.js` (itens, culturas, receitas, 20 construções, 10 techs, 14 missões, diários, conquistas)
-- [x] (eden-fabrica) simulação `js/sim/` (core, power, factory, survival, story, index) — `node tests/sim.test.mjs` 32 ok (energia por cabo, apagão, baterias, perfuratriz→esteira→fundição, O₂, desmontar devolve, determinismo após serializar, tick 0.02 ms)
-- [x] (eden-rede) servidor `servidor/` (planetas.js, server.js, rede.js, eden9.service, instalar-minipc.sh, teste.mjs 8 ok) — **instalado no minipc**: `systemctl is-active eden9` = active, log "no ar como eden9-srv-q8m2tz"
-- [x] (eden-rede) cliente `js/net.js` (RemoteSession PeerJS + LocalSession offline)
-- [x] (eden-mobile) `index.html`, `css/style.css`, `js/main.js` (movimento, câmera, toque/joystick/pinça, construir, cabos, coletar), `js/ui.js` (HUD, painéis), `manifest.webmanifest`, `sw.js`, ícones (`tools/gerar-icones.mjs`)
+- [x] (eden-planejador) CLAUDE.md, DESIGN.md, agentes `eden-*` (+ `eden-rede`, `eden-personagens`)
+- [x] (eden-mundo) noise.js, world.js — mesma semente = mesmo mundo; recursos perto do início em 6 sementes; ~60 ms
+- [x] (eden-evolucao) data.js — 21 construções, 10 techs, 14 missões com dicas, drones/pet/upgrades, conquistas
+- [x] (eden-fabrica) sim/ — `node tests/sim.test.mjs` 32 ok
+- [x] (eden-historia) metas infinitas depois da missão 14 (sem fim; colonos 0→4000, depois terraformação assintótica) — `node tests/metas.test.mjs` 300 metas seguidas ok; VESTA reage a noite/apagão/ar da cápsula
+- [x] (eden-fabrica) drones (coletor, entregador, jardineiro) + hangar + pet Lumi com upgrades 1→5 — `node tests/bots.test.mjs` 22 ok
+- [x] (eden-rede) servidor + cliente PeerJS — `node servidor/teste.mjs` 8 ok; instalado no minipc (active); testado no navegador com 2 abas no planeta EDEN: "2 on · 1ms", o outro jogador aparece e anda, construção de um aparece para o outro
+- [x] (eden-graficos) js/render/* (céu, sol/luas, aurora, sombras, bloom, terreno, flora bioluminescente, plantações em estágios, 21 modelos, cabos em catenária, esteiras, partículas) — capturas em tests/capturas; 60 fps
+- [x] (eden-audio) js/audio.js sintetizado
+- [x] (eden-mobile) index.html, css, main.js, ui.js (HUD, painéis de construir/fabricar/mochila/pesquisa/diário/menu, hangar, pet), PWA (manifest, sw.js, ícones)
+- [x] (eden-qa) navegador: missão 1 (painel pela UI) e 2 (cabo clicando nos dois prédios) completas; coleta com número flutuante; console sem erros
+- [x] (eden-publicacao) repo público + GitHub Pages ativado
 
 ## Em andamento
-- [ ] (eden-graficos) `js/render/*` com o contrato `createRenderer(canvas, world, {quality})` → `update/pick/toScreen/fx/setQuality/resize/info` (subagente trabalhando). Convenção de câmera usada no main.js: câmera fica em jogador + (sin(yaw), cos(yaw))·dist, olhando para o jogador; "frente" do joystick = (-sin yaw, -cos yaw).
-- [ ] (eden-audio) `js/audio.js` (subagente)
+- [ ] (eden-personagens) `js/render/personagem.js` (astronauta novo com animações: andar/correr/coletar/construir/carregar/sem ar/frio/desmaiar) + `js/render/ajudantes.js` (modelos dos drones e do pet) — subagente trabalhando; depois INTEGRAR em players.js e desenhar s.bots e s.pets na cena (hoje os drones e o pet existem na simulação mas ainda NÃO aparecem na tela)
 
 ## Pendente
-- [ ] (eden-qa) testar no navegador: offline completo (missões 1–4) e online com duas abas no planeta EDEN (ver o outro jogador andando, construção aparecendo para os dois)
-- [ ] (eden-publicacao) `gh repo create viniciuseliel-glitch/eden9 --public --source . --push` + Pages na main + conferir 200. O usuário JÁ AUTORIZOU.
-- [ ] (eden-rede) snapshot a cada 3 s manda o estado inteiro: trocar por deltas quando passar de ~100 KB
-- [ ] (eden-mobile) tutorial visual (setas indicando onde tocar nas 3 primeiras missões)
-- [ ] (eden-graficos) auroras, tempestade visual forte, mais detalhes nas plantações
-- [ ] (eden-evolucao) simular a economia (tempo até cada missão) e ajustar custos
-- [ ] (eden-historia) mais diários, falas da VESTA reagindo a eventos (noite, apagão, primeira morte), Ato II
-- [ ] (eden-fabrica) divisor/filtro de esteira, descarregador de armazém, esteira subterrânea
+- [ ] (eden-graficos) integrar ajudantes.js: desenhar `state.bots` (posição x,z, est, carga, lv, bat) e `state.pets` (x,z,rot,mv,lv,feliz) com interpolação
+- [ ] (eden-personagens) integrar personagem.js em players.js; passar `acao` ('coletar' quando o jogador coletou há <0.5 s, 'construir' ao confirmar construção)
+- [ ] (eden-graficos) defeitos vistos: luz estourando em branco perto de lâmpadas à noite; placas de gelo grandes/claras demais; com o painel do navegador em tamanho emulado o bloom só pinta parte da tela (verificar em Chrome real redimensionando a janela)
+- [ ] (eden-mobile) testar no celular de verdade (375×812) a 30+ fps no "baixa"; falas da VESTA não podem cobrir a missão
+- [ ] (eden-rede) snapshot completo a cada 3 s: trocar por deltas quando passar de ~100 KB; reconexão automática testada derrubando a rede
+- [ ] (eden-evolucao) simular economia (tempo até cada missão) e ajustar custos; ritmo das metas infinitas
+- [ ] (eden-historia) mais diários dos Silentes, Ato II (colonos descendo, pedidos deles), falas da VESTA sobre drones e pet
+- [ ] (eden-fabrica) divisor/filtro de esteira, esteira com curva visual, descarregador de armazém
+- [ ] (eden-graficos) tempestade visual mais forte, colonos andando pela base depois de acordarem
 
 ## Registro
 - 2026-12-10 ~22h: início; limite de uso atingido depois de data.js/world.js.
-- 2026-12-10 23:20–23:40: usuário pediu multiplayer com servidor no minipc. Simulação + servidor + cliente escritos; servidor instalado e no ar no minipc. Gráficos e áudio delegados a subagentes.
+- 2026-12-10 23:20–23:40: pedido de multiplayer com servidor no minipc. Simulação + servidor + cliente; servidor no ar.
+- 2026-12-11 00:15–03:35: gráficos e áudio prontos (subagentes). Usuário pediu jogo sem final → metas infinitas. Pediu agente de personagens → criado e trabalhando. Pediu bots/pets com upgrades → drones e Lumi na simulação + painéis. Testado no navegador (offline e 2 abas online). Publicado no GitHub Pages; servidor atualizado no minipc.
