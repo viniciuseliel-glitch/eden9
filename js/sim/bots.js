@@ -1,5 +1,5 @@
 // Ajudantes: drones (moram num hangar) e pets (seguem o dono). Tudo determinístico e serializável.
-import { BUILDINGS, BOTS, ITEMS, DEPOSITS, WORLD_SIZE, MAX_NIVEL, botUpgradeCost, petUpgradeCost } from '../data.js';
+import { BUILDINGS, BOTS, ITEMS, DEPOSITS, WORLD_SIZE, MAX_NIVEL, botUpgradeCost, petUpgradeCost, nivelMul } from '../data.js';
 import { FLORA } from '../world.js';
 import { rt, bCenter, invAdd, accepts, insert, storeTotal, baseStores, countAvailable, canPay, pay, rand, pushLog } from './core.js';
 import { outCount } from './power.js';
@@ -86,7 +86,7 @@ function guardar(s, h, item, n) {
   if (h) { const t = Math.min(left, cap - storeTotal(h)); if (t > 0) { invAdd(h.buf, item, t); left -= t; } }
   for (const st of baseStores(s)) {
     if (left <= 0) break;
-    const lim = st.type === 'capsula' ? 300 : BUILDINGS[st.type].capacidade || 300;
+    const lim = st.type === 'capsula' ? 300 : (BUILDINGS[st.type].capacidade || 300) * nivelMul(st);
     const t = Math.min(left, lim - storeTotal(st));
     if (t > 0) { invAdd(st.buf, item, t); left -= t; }
   }

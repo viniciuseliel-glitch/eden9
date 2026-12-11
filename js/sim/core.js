@@ -2,7 +2,7 @@
 // Sem three.js e sem DOM: roda no navegador e no servidor (minipc).
 import {
   WORLD_SIZE, DAY_SECONDS, BUILDINGS, ITEMS, RECIPES, TECHS, START_UNLOCKED, START_INV,
-  CABLE_RANGE, POLE_RANGE, REACH, MISSIONS, DEPOSITS, ALWAYS_TECH,
+  CABLE_RANGE, POLE_RANGE, REACH, MISSIONS, DEPOSITS, ALWAYS_TECH, MELHORIA, MAX_NIVEL, melhoriaCusto, nivelDe, nivelMul,
 } from '../data.js';
 import { FLORA } from '../world.js';
 
@@ -466,6 +466,19 @@ export function applyAction(s, world, pid, a, opt = {}) {
     }
     case 'bot_criar': return HOOKS.criarBot(s, world, p, num(a.h), String(a.tipo));
     case 'bot_up': return HOOKS.upgradeBot(s, p, num(a.id), String(a.attr));
+    case 'melhorar': {
+      const b = s.b[num(a.id)];
+      if (!b || !MELHORIA[b.type]) return { ok: false, msg: 'Esta construção não tem melhoria.' };
+      const L = nivelDe(b);
+      if (L >= MAX_NIVEL) return { ok: false, msg: 'Já está no nível máximo.' };
+      const cost = melhoriaCusto(b.type, L);
+      if (!canPay(s, p, cost)) return { ok: false, msg: 'Faltam materiais.' };
+      pay(s, p, cost);
+      b.nv = L + 1;
+      s.stats.melhorias = (s.stats.melhorias || 0) + 1;
+      if (b.nv === MAX_NIVEL) pushLog(s, 'info', `${p.nome} levou ${BUILDINGS[b.type].nome} ao nível máximo.`);
+      return { ok: true, nv: b.nv };
+    }
     case 'filtro': {
       const b = s.b[num(a.id)];
       if (!b || b.type !== 'descarregador') return { ok: false };
@@ -502,7 +515,7 @@ export { FUELS };
 
 export function accepts(s, b, item, byHand = false) {
   switch (b.type) {
-    case 'armazem': return storeTotal(b) < BUILDINGS.armazem.capacidade;
+    case 'armazem': return storeTotal(b) < BUILDINGS.armazem.capacidade * nivelMul(b);
     case 'hangar': return storeTotal(b) < BUILDINGS.hangar.capacidade;
     case 'capsula': return storeTotal(b) < 300;
     case 'divisor': return storeTotal(b) < 2;

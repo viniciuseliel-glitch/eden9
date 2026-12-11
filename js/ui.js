@@ -1,5 +1,5 @@
 // HUD, painéis e mensagens do ÉDEN-9.
-import { BUILDINGS, BUILD_CATS, ITEMS, RECIPES, TECHS, MISSIONS, CROPS, ACHIEVEMENTS, COLONOS_TOTAL, BOTS, BOT_ATTRS, PET_ATTRS, MAX_NIVEL, botUpgradeCost, petUpgradeCost } from './data.js';
+import { BUILDINGS, BUILD_CATS, ITEMS, RECIPES, TECHS, MISSIONS, CROPS, ACHIEVEMENTS, COLONOS_TOTAL, BOTS, BOT_ATTRS, PET_ATTRS, MAX_NIVEL, botUpgradeCost, petUpgradeCost, MELHORIA, MELHORIA_TXT, melhoriaCusto, nivelDe, nivelMul } from './data.js';
 import { DIRS, buildingAt } from './sim/core.js';
 
 const $ = (id) => document.getElementById(id);
@@ -396,7 +396,7 @@ export class UI {
       const estado = b.off ? '⏸ Desligada' : usa ? (sat > 0.99 ? '🟢 Energia ok' : sat > 0.01 ? `🟠 Energia ${Math.round(sat * 100)}%` : '🔴 Sem energia — ligue com um cabo') : (b.gen ? `⚡ Gerando ${fmt(b.gen)} kW` : '');
       html += `<div>${estado}</div>`;
       if (n && n.ids.length > 1) html += `<small style="opacity:.7">Rede: ${n.ids.length} construções · gera ${fmt(n.gen)} kW · usa ${fmt(n.dem)} kW${n.cap ? ` · baterias ${Math.round(n.stored)}/${n.cap} kJ` : ''}</small>`;
-      if (b.type === 'bateria') html += `<div class="medidor"><i style="width:${(b.charge || 0) / sim.batteryCap(s) * 100}%"></i></div>`;
+      if (b.type === 'bateria') html += `<div class="medidor"><i style="width:${(b.charge || 0) / (sim.batteryCap(s) * nivelMul(b)) * 100}%"></i></div>`;
       const cabos = s.cables.filter(c => c.a === id || c.b === id).length;
       html += `<div style="font-size:12px;opacity:.7">🔌 ${cabos} cabo(s)</div>`;
     }
@@ -451,6 +451,15 @@ export class UI {
         return `<div class="fio"><span>${o ? (ICONES[o.type] || '') + ' ' + on.nome : '?'}</span><button data-cortar="${c.a}:${c.b}">✂️ Cortar</button></div>`;
       }).join('') + '</div>';
     }
+    // melhoria (nível 1 a 5)
+    if (MELHORIA[b.type]) {
+      const L = nivelDe(b), t = MELHORIA[b.type], cost = melhoriaCusto(b.type, L);
+      const x = (v) => '×' + (Math.round(v * 100) / 100).toString().replace('.', ',');
+      const prox = cost ? nivelMul({ type: b.type, nv: L + 1 }) : 0;
+      html += `<div class="sec">Melhoria</div><div class="cartao"><div class="ic">⬆️</div><div class="tx"><b>Nível ${L} <span style="color:#ffd34d">${'★'.repeat(L)}</span>${'☆'.repeat(MAX_NIVEL - L)}</b>`
+        + `<small>${MELHORIA_TXT[t][0].toUpperCase() + MELHORIA_TXT[t].slice(1)} ${x(nivelMul(b))}${cost ? ` → <b style="display:inline;color:var(--verde)">${x(prox)}</b>` : ' (máximo)'}${cost && (t === 'vel' || t === 'raio') ? ' · gasta um pouco mais de energia' : ''}</small>`
+        + `${cost ? this.custoHTML(cost) : ''}</div>${cost ? `<button data-melhorar="${id}" ${sim.canPay(s, this.me, cost) ? '' : 'disabled'}>⬆ Melhorar</button>` : ''}</div>`;
+    }
     // botões
     html += '<div class="botoes">';
     if (d.conn) html += `<button data-cabo-de="${id}">🔌 Cabo daqui</button>`;
@@ -460,7 +469,7 @@ export class UI {
     if (d.power < 0) html += `<button data-ligar="${id}">${b.off ? '▶ Ligar' : '⏸ Desligar'}</button>`;
     if (!d.fixo) html += `<button data-remover="${id}">🗑 Desmontar</button>`;
     html += '</div>';
-    return [`${ICONES[b.type] || ''} ${d.nome}`, html];
+    return [`${ICONES[b.type] || ''} ${d.nome}${MELHORIA[b.type] && nivelDe(b) > 1 ? ' · nv ' + nivelDe(b) : ''}`, html];
   }
 
   hangarHTML(h) {
@@ -495,7 +504,7 @@ export class UI {
 
   // ------------------------------------------------------------ cliques nos painéis
   async cliquePainel(e) {
-    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-cortar],[data-cortar-modo],[data-filtro],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar]');
+    const t = e.target.closest('[data-aba],[data-construir],[data-craft],[data-item],[data-usar],[data-jogar],[data-voltar],[data-pesquisar],[data-qual],[data-sair],[data-copiar],[data-receita],[data-tirar],[data-pegar],[data-por],[data-cabo-de],[data-cortar],[data-cortar-modo],[data-filtro],[data-girar],[data-ligar],[data-remover],[data-pet-adotar],[data-pet-nome],[data-pet-up],[data-bot-abrir],[data-bot-up],[data-bot-filtro],[data-bot-criar],[data-melhorar]');
     if (!t) return;
     const ds = t.dataset, act = this.d.act, a = this.d.audio;
     a.play('clique');
@@ -535,6 +544,7 @@ export class UI {
     else if (ds.petNome) { const n = prompt('Nome do seu Lumi:', this.s.pets?.[this.G.sess.myId]?.nome || 'Lumi'); if (n) await act({ k: 'pet_nome', nome: n }); }
     else if (ds.petUp) { const r = await act({ k: 'pet_up', attr: ds.petUp }); if (r.ok) { a.play('pesquisa'); this.aviso('Lumi ficou mais forte!', 'ganho'); } }
     else if (ds.botAbrir) this.botAberto = this.botAberto === +ds.botAbrir ? null : +ds.botAbrir;
+    else if (ds.melhorar) { const r = await act({ k: 'melhorar', id: +ds.melhorar }); if (r.ok) { a.play('pesquisa'); this.aviso(r.nv ? `Melhorada para o nível ${r.nv}!` : 'Construção melhorada!', 'ganho'); this.G.R?.fx?.('construir', this.sim.bCenter(this.s.b[+ds.melhorar]).x, this.sim.bCenter(this.s.b[+ds.melhorar]).z); } }
     else if (ds.botUp) { const [bid, attr] = ds.botUp.split(':'); const r = await act({ k: 'bot_up', id: +bid, attr }); if (r.ok) a.play('pesquisa'); }
     else if (ds.filtro !== undefined) await act({ k: 'filtro', id, item: ds.filtro || null });
     else if (ds.botFiltro) { const [bid, item] = ds.botFiltro.split(':'); await act({ k: 'bot_filtro', id: +bid, item: item || null }); }

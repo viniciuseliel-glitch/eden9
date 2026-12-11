@@ -1,5 +1,5 @@
 // Fábrica: esteiras, máquinas, perfuratrizes, canteiros, laboratório.
-import { BUILDINGS, RECIPES, CROPS, BELT_SPEED, BELT_GAP, ITEMS, WORLD_SIZE } from '../data.js';
+import { BUILDINGS, RECIPES, CROPS, BELT_SPEED, BELT_GAP, ITEMS, WORLD_SIZE, nivelMul } from '../data.js';
 import { rt, DIRS, hasTech, accepts, insert, invAdd, sunLevel, buildingAt, bCenter, pushLog } from './core.js';
 import { outCount } from './power.js';
 
@@ -116,7 +116,7 @@ export function factoryTick(s, world, dt) {
         const m = r.meta[b.id];
         if (m?.ore && outCount(b) < 10 && !b.off) {
           const rate = (0.5 + 0.5 * Math.min(4, m.cells) / 4) / 2.4 * (hasTech(s, 'perfura2') ? 1.6 : 1);
-          b.prog = (b.prog || 0) + dt * sat * rate;
+          b.prog = (b.prog || 0) + dt * sat * rate * nivelMul(b);
           if (b.prog >= 1) { b.prog -= 1; invAdd(b.out, m.ore, 1); produced(s, { [m.ore]: 1 }); }
         }
         emit(s, world, b);
@@ -139,7 +139,7 @@ export function factoryTick(s, world, dt) {
         }
         if (b.cur) {
           const rc = RECIPES[b.cur];
-          b.prog += dt * sat / rc.t;
+          b.prog += dt * sat / rc.t * nivelMul(b);
           if (b.prog >= 1) {
             for (const k in rc.out) invAdd(b.out, k, rc.out[k]);
             produced(s, rc.out);
@@ -152,7 +152,7 @@ export function factoryTick(s, world, dt) {
       case 'laboratorio': {
         if (!b.cur && (b.buf.circuito || 0) > 0 && !b.off) { invAdd(b.buf, 'circuito', -1); b.cur = 'lab'; b.prog = 0; }
         if (b.cur) {
-          b.prog += dt * sat / 6;
+          b.prog += dt * sat / 6 * nivelMul(b);
           if (b.prog >= 1) { s.dados += 5; b.cur = null; b.prog = 0; }
         }
         break;
@@ -171,7 +171,7 @@ export function factoryTick(s, world, dt) {
           const water = (b.buf.agua || 0) > 0 || b.crop.w > 0;
           b.light = light; b.wet = water;
           if (light && water && sat > 0.2 && b.crop.g < 1) {
-            const dg = dt * sat / cd.tempo;
+            const dg = dt * sat / cd.tempo * nivelMul(b);
             b.crop.g = Math.min(1, b.crop.g + dg);
             b.crop.w -= dg * 4; // 4 águas por ciclo
             if (b.crop.w <= 0 && (b.buf.agua || 0) > 0) { invAdd(b.buf, 'agua', -1); b.crop.w += 1; }

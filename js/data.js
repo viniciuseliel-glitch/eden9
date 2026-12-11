@@ -357,6 +357,33 @@ export function petUpgradeCost(L) {
   return [null, { biomassa: 6, batata: 2 }, { biomassa: 10, frutavidro: 3 }, { biomassa: 14, frutavidro: 4, cristal: 1 }, { biomassa: 20, frutavidro: 6, cristal: 3 }][L] || null;
 }
 
+// Melhoria das construções (nível 1 a 5): o que cada nível dá, por tipo.
+//  vel = trabalha mais rápido · ger = gera mais · cap = guarda mais · raio = alcance maior
+export const MELHORIA = {
+  solar: 'ger', turbina: 'ger', gerador_bio: 'ger', geotermico: 'ger',
+  bateria: 'cap', armazem: 'cap',
+  oxigenador: 'raio', aquecedor: 'raio', habitat: 'raio',
+  perfuratriz: 'vel', fundicao: 'vel', montadora: 'vel', purificador: 'vel', canteiro: 'vel', laboratorio: 'vel',
+};
+export const MELHORIA_TXT = { vel: 'velocidade', ger: 'geração', cap: 'capacidade', raio: 'alcance' };
+const MELHORIA_PASSO = { vel: 0.4, ger: 0.35, cap: 0.5, raio: 0.15 };
+export function nivelDe(b) { return (b && b.nv) || 1; }
+// multiplicador do efeito principal (1 no nível 1)
+export function nivelMul(b) { const t = b && MELHORIA[b.type]; return t ? 1 + MELHORIA_PASSO[t] * (nivelDe(b) - 1) : 1; }
+// máquinas melhoradas gastam um pouco mais de energia (mas produzem bem mais por kW)
+export function nivelConsumo(b) { const t = b && MELHORIA[b.type]; return t === 'vel' || t === 'raio' ? 1 + 0.2 * (nivelDe(b) - 1) : 1; }
+// custo para subir do nível L para L+1: o custo da construção × L, + circuitos; aço do 3 em diante; motor no 4 e no 5
+export function melhoriaCusto(type, L) {
+  const d = BUILDINGS[type];
+  if (!d || !MELHORIA[type] || L >= MAX_NIVEL) return null;
+  const c = {};
+  for (const k in d.cost) c[k] = d.cost[k] * L;
+  c.circuito = (c.circuito || 0) + 2 * L;
+  if (L >= 2) c.aco = (c.aco || 0) + 4 * (L - 1);
+  if (L >= 3) c.motor = (c.motor || 0) + (L - 2);
+  return c;
+}
+
 export const ACHIEVEMENTS = [
   { id: 'a_cabo10', nome: 'Eletricista', desc: 'Lance 10 cabos.' },
   { id: 'a_noite3', nome: 'Notívago', desc: 'Sobreviva 3 noites.' },
@@ -374,4 +401,6 @@ export const ACHIEVEMENTS = [
   { id: 'a_colonos4000', nome: 'A Arca está vazia', desc: 'Acorde todos os colonos.' },
   { id: 'a_metas50', nome: 'Lenda de Éden', desc: 'Cumpra 50 metas da Arca.' },
   { id: 'a_terra50', nome: 'Jardim de um planeta', desc: 'Leve a terraformação a 50%.' },
+  { id: 'a_melhoria1', nome: 'Mão na graxa', desc: 'Melhore uma construção pela primeira vez.' },
+  { id: 'a_nivel5', nome: 'Obra-prima', desc: 'Leve uma construção ao nível 5.' },
 ];

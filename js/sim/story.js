@@ -147,6 +147,8 @@ export function storyTick(s, world) {
     if (s.colonos >= 1000) achieve(s, 'a_colonos1000');
     if (s.colonos >= COLONOS_TOTAL) achieve(s, 'a_colonos4000');
     if ((s.terra || 0) >= 50) achieve(s, 'a_terra50');
+    if ((s.stats.melhorias || 0) >= 1) achieve(s, 'a_melhoria1');
+    if (Object.values(s.b).some(b => (b.nv || 1) >= 5)) achieve(s, 'a_nivel5');
   }
 }
 

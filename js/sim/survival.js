@@ -1,5 +1,5 @@
 // Sobrevivência dos jogadores, clima (vento, tempestades de poeira) e fabricação à mão.
-import { BUILDINGS, ITEMS, RECIPES, DAY_SECONDS } from '../data.js';
+import { BUILDINGS, ITEMS, RECIPES, DAY_SECONDS, nivelMul } from '../data.js';
 import { rt, bCenter, isDark, rand, pushLog, invAdd, dayNumber, lugarLivre } from './core.js';
 import { petCalor } from './bots.js';
 
@@ -38,8 +38,8 @@ function zones(s, world) {
     const d = BUILDINGS[b.type];
     const on = (r.sat[b.id] || 0) > 0.5 && !b.off;
     const c = bCenter(b);
-    if (d.raioO2 && on) o2.push([c.x, c.z, d.raioO2 * Math.min(1, 0.4 + 0.6 * r.sat[b.id])]);
-    if (d.raioCalor && on) heat.push([c.x, c.z, d.raioCalor]);
+    if (d.raioO2 && on) o2.push([c.x, c.z, d.raioO2 * nivelMul(b) * Math.min(1, 0.4 + 0.6 * r.sat[b.id])]);
+    if (d.raioCalor && on) heat.push([c.x, c.z, d.raioCalor * nivelMul(b)]);
     if (b.type === 'habitat' && on) heal.push([c.x, c.z, 4]);
     if (b.type === 'capsula') heat.push([c.x, c.z, 3.2]);
   }

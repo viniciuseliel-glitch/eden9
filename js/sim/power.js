@@ -1,5 +1,5 @@
 // Redes elétricas: componentes ligados por cabo. Geração × consumo, baterias, apagão proporcional.
-import { BUILDINGS, RECIPES } from '../data.js';
+import { BUILDINGS, RECIPES, nivelMul, nivelConsumo } from '../data.js';
 import { rt, sunLevel, isDark, hasTech, FUELS, invAdd } from './core.js';
 
 function rebuildNets(s, r) {
@@ -67,17 +67,18 @@ export function powerTick(s, world, dt) {
       if (!b) continue;
       const d = BUILDINGS[b.type];
       if (b.off) continue;
-      if (b.type === 'solar') { b.gen = d.power * sun * (1 - dust * dustLoss) * solarMul; base += b.gen; }
-      else if (b.type === 'turbina') { b.gen = d.power * wind; base += b.gen; }
-      else if (b.type === 'geotermico') { b.gen = (r.meta[id]?.cells || 0) >= 2 ? d.power : 0; base += b.gen; }
+      const nm = nivelMul(b);
+      if (b.type === 'solar') { b.gen = d.power * nm * sun * (1 - dust * dustLoss) * solarMul; base += b.gen; }
+      else if (b.type === 'turbina') { b.gen = d.power * nm * wind; base += b.gen; }
+      else if (b.type === 'geotermico') { b.gen = (r.meta[id]?.cells || 0) >= 2 ? d.power * nm : 0; base += b.gen; }
       else if (b.type === 'gerador_bio') {
         const has = (b.fuel || 0) > 0 || Object.keys(FUELS).some(f => (b.buf[f] || 0) > 0);
-        if (has) { bioPot += d.power; bios.push(b); }
+        if (has) { bioPot += d.power * nm; bios.push(b); }
         b.gen = 0;
       } else if (b.type === 'bateria') {
-        b.charge = Math.min(b.charge || 0, bcap);
-        stored += b.charge; cap += bcap; bats.push(b);
-      } else if (d.power < 0 && wantsPower(s, b, r)) { dem += -d.power; cons.push(b); }
+        b.charge = Math.min(b.charge || 0, bcap * nm);
+        stored += b.charge; cap += bcap * nm; bats.push(b);
+      } else if (d.power < 0 && wantsPower(s, b, r)) { dem += -d.power * nivelConsumo(b); cons.push(b); }
     }
     // bio liga para cobrir o déficit ou recarregar baterias abaixo de 35%
     let need = Math.max(0, dem - base);
@@ -89,7 +90,7 @@ export function powerTick(s, world, dt) {
         if ((b.fuel || 0) <= 0) {
           for (const f in FUELS) if ((b.buf[f] || 0) > 0) { invAdd(b.buf, f, -1); b.fuel = FUELS[f]; break; }
         }
-        if ((b.fuel || 0) > 0) { b.fuel -= dt * frac; b.gen = BUILDINGS.gerador_bio.power * frac; }
+        if ((b.fuel || 0) > 0) { b.fuel -= dt * frac; b.gen = BUILDINGS.gerador_bio.power * nivelMul(b) * frac; }
       }
     }
     const gen = base + bioUse;
@@ -99,7 +100,7 @@ export function powerTick(s, world, dt) {
       let surplus = (gen - dem) * dt;
       for (const b of bats) {
         if (surplus <= 0) break;
-        const room = bcap - b.charge;
+        const room = bcap * nivelMul(b) - b.charge;
         const t = Math.min(room, surplus, 20 * dt);
         b.charge += t; surplus -= t;
       }

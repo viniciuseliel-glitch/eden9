@@ -2,7 +2,7 @@
 // centrado na origem, com o chão (topo da fundação) em y = 0.
 // MODELS[type](root, own) → { conn:[x,y,z], led:[x,y,z], tick(info) }
 import * as THREE from 'three';
-import { ITEMS, RECIPES, BUILDINGS } from '../data.js';
+import { ITEMS, RECIPES, BUILDINGS, nivelMul } from '../data.js';
 import { U, TAU, clamp, lerp, G, std, glowMat, TEX, haloSprite, color, xf, pal } from './common.js';
 import { cropGeometry, cropMaterials, stageOf, stageScale } from './crops.js';
 
@@ -344,7 +344,7 @@ export const MODELS = {
       conn: [-0.75, 0.75, 0.6], led: [0.62, 0.85, 0.0], bubble: bub,
       tick(I) {
         const on = !I.b.off && I.sat > 0.5;
-        const want = on ? BUILDINGS.oxigenador.raioO2 * Math.min(1, 0.4 + 0.6 * I.sat) : 0.01;
+        const want = on ? BUILDINGS.oxigenador.raioO2 * nivelMul(I.b) * Math.min(1, 0.4 + 0.6 * I.sat) : 0.01;
         rad += (want - rad) * Math.min(1, I.dt * 2);
         bub.visible = rad > 0.05 && I.showBubble;
         bub.scale.setScalar(rad);
@@ -402,7 +402,7 @@ export const MODELS = {
         winMat.emissiveIntensity = on ? (0.3 + I.glow * 2.6) * flick : 0.05;
         doorMat.emissiveIntensity = on ? 1.5 : 0.1;
         bMat.emissiveIntensity = Math.sin(I.t * 2) > 0.8 ? 3 : 0.2;
-        const want = on ? BUILDINGS.habitat.raioO2 * Math.min(1, 0.4 + 0.6 * I.sat) : 0.01;
+        const want = on ? BUILDINGS.habitat.raioO2 * nivelMul(I.b) * Math.min(1, 0.4 + 0.6 * I.sat) : 0.01;
         rad += (want - rad) * Math.min(1, I.dt * 2);
         bub.visible = rad > 0.05 && I.showBubble;
         bub.scale.setScalar(rad);
@@ -726,7 +726,7 @@ export const MODELS = {
         const buf = I.b.buf || {};
         let tot = 0; const ks = Object.keys(buf).filter(k => buf[k] > 0).sort((a, b) => buf[b] - buf[a]);
         for (const k of ks) tot += buf[k];
-        const n = tot <= 0 ? 0 : Math.min(12, Math.ceil(tot / (BUILDINGS.armazem.capacidade / 12)));
+        const n = tot <= 0 ? 0 : Math.min(12, Math.ceil(tot / (BUILDINGS.armazem.capacidade * nivelMul(I.b) / 12)));
         const s = n + ':' + ks.slice(0, 4).join(',');
         if (s === sig) return;
         sig = s;

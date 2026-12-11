@@ -1,7 +1,7 @@
 // Construções: cria/remove modelos conforme state.b (só quando aparecem/somem), anima por quadro,
 // LED de status, seta de saída, conector, fantasma de construção, realce de seleção e célula sob o cursor.
 import * as THREE from 'three';
-import { BUILDINGS, ITEMS } from '../data.js';
+import { BUILDINGS, ITEMS, nivelDe, nivelMul } from '../data.js';
 import * as sim from '../sim/index.js';
 import { U, TAU, clamp, G, TEX, std, bake } from './common.js';
 import { MODELS, mats } from './models.js';
@@ -18,6 +18,9 @@ const arrowGeo = (() => {
   g.rotateX(-Math.PI / 2);
   return g;
 })();
+// marcas de nível (losangos dourados na quina da base): uma por nível, a partir do 2
+const pipGeo = new THREE.OctahedronGeometry(0.075, 0);
+const pipMat = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb020, emissiveIntensity: 1.3, roughness: 0.35, metalness: 0.5 });
 const foundGeo = (() => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, -0.5, 0); return g; })();
 const FOUND_TOP = 0.12;
 
@@ -75,6 +78,15 @@ export function createBuildings(world, scene, fx) {
       r.position.set(model.conn[0], model.conn[1] - 0.04, model.conn[2]); r.rotation.x = Math.PI / 2;
       inner.add(r);
     }
+    const nv = nivelDe(b);
+    if (nv > 1 && !model.noBase) {
+      for (let k = 0; k < nv; k++) {
+        const pip = new THREE.Mesh(pipGeo, pipMat);
+        pip.position.set(-d.w / 2 + 0.16 + k * 0.19, 0.07, d.h / 2 - 0.14);
+        pip.scale.set(1, 1.3, 1); pip.castShadow = false;
+        inner.add(pip);
+      }
+    }
     const geos = [];
     bake(inner, geos);
     group.add(g);
@@ -82,7 +94,7 @@ export function createBuildings(world, scene, fx) {
     const conn = new THREE.Vector3();
     if (model.conn) conn.set(...model.conn); else conn.set(0, 0.5, 0);
     const rec = {
-      id: b.id, type: b.type, rot: b.rot, g, inner, model, owned, geos, led, arrow, connLocal: conn,
+      id: b.id, type: b.type, nv, rot: b.rot, g, inner, model, owned, geos, led, arrow, connLocal: conn,
       connWorld: g.localToWorld(conn.clone()), born: firstSync ? -1 : 0, center: new THREE.Vector3(g.position.x, top, g.position.z), w: d.w, h: d.h, top,
     };
     return rec;
@@ -125,6 +137,7 @@ export function createBuildings(world, scene, fx) {
       seen.add(b.id);
       let rec = recs.get(b.id);
       if (rec && rec.type !== b.type) { dispose(rec); recs.delete(b.id); rec = null; }
+      if (rec && rec.nv !== nivelDe(b)) { dispose(rec); recs.delete(b.id); rec = build(b); if (rec) { rec.born = 0; recs.set(b.id, rec); } continue; } // melhorou: refaz com as marcas e "pula" de novo
       if (!rec) { rec = build(b); if (rec) recs.set(b.id, rec); continue; }
       if (rec.rot !== b.rot) {
         rec.rot = b.rot; rec.g.rotation.y = ROT_Y(b.rot);
@@ -141,7 +154,7 @@ export function createBuildings(world, scene, fx) {
     const r = sim.rt(state, world);
     const t = U.uTime.value;
     I.t = t; I.dt = dt; I.env = env; I.glow = env.glow; I.lights = lights;
-    I.batCap = sim.batteryCap(state);
+    I.batCap0 = sim.batteryCap(state);
     const blink = Math.sin(t * 6) > 0;
     m.knob.emissiveIntensity = 0.25 + env.glow * 0.5;
     m.arrow.opacity = 0.55 + 0.35 * Math.sin(t * 4);
@@ -156,6 +169,7 @@ export function createBuildings(world, scene, fx) {
       I.work = !b.off && sat > 0.05 && (d.power < 0 ? sim.wantsPower(state, b, r) : true);
       I.near = Math.abs(rec.center.x - target.x) < 40 && Math.abs(rec.center.z - target.z) < 40;
       I.showBubble = true;
+      I.batCap = I.batCap0 * nivelMul(b);
       if (b.type === 'bateria') { const ns = sim.netStats(state, world, id); I.charging = !!ns && ns.gen > ns.dem + 0.01 && (b.charge || 0) < I.batCap; }
       if (b.type === 'perfuratriz') { const ore = r.meta[id]?.ore; I.oreCol = ore ? ITEMS[ore].cor : null; }
       if (rec.led) rec.led.material = ledFor(b, d, sat, blink);
@@ -289,7 +303,7 @@ export function createBuildings(world, scene, fx) {
       corners[1].position.set(hw, 0, -hh); corners[1].rotation.y = -Math.PI / 2;
       corners[2].position.set(hw, 0, hh); corners[2].rotation.y = Math.PI;
       corners[3].position.set(-hw, 0, hh); corners[3].rotation.y = Math.PI / 2;
-      const rr = d.raioO2 || d.raioCalor;
+      const rr = (d.raioO2 || d.raioCalor) * nivelMul(b);
       selRange.visible = !!rr;
       if (rr) { selRange.position.set(sel.position.x, top + 0.15, sel.position.z); selRange.scale.setScalar(rr); }
     } else { sel.visible = false; selRange.visible = false; }
