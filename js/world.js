@@ -157,6 +157,27 @@ export function generateWorld(seed) {
     flora.push({ x: x + 0.2 + rnd() * 0.6, z: y + 0.2 + rnd() * 0.6, t, s: 0.7 + rnd() * 0.7, r: rnd() * Math.PI * 2, cell: i });
   }
 
+  // --- ruínas extras (9–12): geradas DEPOIS da flora, com PRNG próprio, longe do início e só em
+  // células livres (sem flora nem jazida) — assim planetas que já existem não mudam nada além delas.
+  {
+    const r2 = mulberry32(seed ^ 0x51e7e5);
+    let tries = 0;
+    while (ruins.length < 12 && tries < 3000) {
+      tries++;
+      const x = Math.floor(14 + r2() * (N - 28)), y = Math.floor(14 + r2() * (N - 28));
+      if (Math.hypot(x - spawn.x, y - spawn.z) < 45) continue;
+      if (ruins.some(r => Math.hypot(r.x - x, r.z - y) < 20)) continue;
+      let livre = true;
+      for (let yy = y - 2; yy <= y + 2 && livre; yy++) for (let xx = x - 2; xx <= x + 2; xx++) {
+        const i = yy * N + xx;
+        if (floraAt[i] >= 0 || deposit[i] || blocked[i]) { livre = false; break; }
+      }
+      if (!livre) continue;
+      ruins.push({ x: x + 0.5, z: y + 0.5, i: ruins.length, rot: r2() * Math.PI * 2 });
+      for (let yy = y - 1; yy <= y + 1; yy++) for (let xx = x - 1; xx <= x + 1; xx++) blocked[yy * N + xx] = 1;
+    }
+  }
+
   function cornerH(x, y) {
     x = Math.max(0, Math.min(N, x)); y = Math.max(0, Math.min(N, y));
     return heights[y * M + x];

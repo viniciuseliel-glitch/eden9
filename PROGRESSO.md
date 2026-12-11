@@ -50,7 +50,7 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - [x] (eden-historia) Ato II: metade das metas vira "Pedido de <colono>" com motivo (16 nomes, 16 motivos)
 - [x] (eden-evolucao) +8 conquistas de longo prazo (10/50 metas, 10 pedidos, 1000/4000 colonos, terraformação 50%, 5 divisores, 1000 placas)
 - [x] (eden-mobile) Diário mostra a produção da base por minuto (janela de 1 min)
-- [ ] (eden-historia) mais ruínas/diários dos Silentes (cada planeta tem 8 ruínas = 8 fragmentos; mais exige ruínas novas no world.js)
+- [x] (eden-historia/eden-mundo) +4 ruínas (12 no total) com fragmentos 9–12; geradas depois da flora com PRNG próprio, ≥45 células do início — `node tests/ruinas.test.mjs` confirma em 8 sementes que ruínas 1–8, flora e jazidas não mudam; testado no Chrome headless 375×812 (ruína acende, fala do fragmento aparece, console limpo) e online no EDEN
 - [x] (eden-graficos) esteiras fazem curva nas quinas (itens seguem o arco)
 - [x] (eden-fabrica) descarregador também liga máquina→máquina sem esteira (testado)
 
@@ -61,3 +61,4 @@ Formato: `- [ ] (agente) tarefa — como saber que ficou pronto`. `[x]` feito (c
 - 2026-12-11 00:40–04:50: usuário pediu modo de remover fio → feito. Personagem novo, drones, Lumi e colonos na tela. Versões 0.2.1 → 0.3.1 publicadas; servidor reinstalado. Pausa por limite de uso ~01:30–04:20.
 - 2026-12-11 04:50–05:00: minimapa (0.4.0), economia balanceada pelo subagente (0.4.1), reserva dos drones e aviso de água (0.4.2), divisor (0.5.0), descarregador (0.5.1). Servidor reinstalado a cada mudança de simulação; Pages conferido.
 - 2026-12-11 05:00–05:15: esteiras com curva (0.5.2), Ato II com pedidos dos colonos (0.5.3) e agradecimento (0.5.8), +8 conquistas (0.5.5), colonos longe não desenhados (0.5.4), dica da m7 e seta na prévia (0.5.6–0.5.7), README com capturas novas. Testes: sim 32, bots 22, metas 300, divisor 4 casos, servidor 8; online com 2 clientes ok; site publicado conferido.
+- 2026-12-11 06:12–06:35 (execução agendada): 4 ruínas novas dos Silentes + fragmentos 9–12 (0.6.0, cache v24), teste `tests/ruinas.test.mjs`. Testes: sim 32, bots 22, metas 300, servidor 8, ruínas ok. Servidor reinstalado no minipc (active, EDEN carregado); cliente online headless: 12 ruínas, ping 4 ms, sem erros. Obs.: o painel de navegador do app foi recusado nesta execução, testes feitos no Chrome headless (Playwright). Pequeno detalhe visto: no celular o botão "Coletar" cobre o fim da fala da VESTA/Silentes.

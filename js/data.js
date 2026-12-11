@@ -325,6 +325,10 @@ export const RUIN_LOGS = [
   'Fragmento 6 — "Se você lê isto, sua energia já nos tocou."',
   'Fragmento 7 — "Éramos muitos. Somos um. O jardim é nosso corpo."',
   'Fragmento 8 — "A estrela vizinha mente. A poeira vem quando ela grita."',
+  'Fragmento 9 — "Medimos o tempo pelo crescer dos cristais. Um palmo, uma geração."',
+  'Fragmento 10 — "Os que não quiseram dormir partiram nas torres. Nunca ouvimos resposta."',
+  'Fragmento 11 — "Deixamos o ar guardado no gelo. Respirem devagar, como nós."',
+  'Fragmento 12 — "Não somos ruínas. Somos sementes esperando a estação certa."',
 ];
 
 // ------------------------------------------------------------------ ajudantes: drones e pet
