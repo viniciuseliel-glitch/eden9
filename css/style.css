@@ -173,3 +173,8 @@ body.toque #joystick { display: block; }
 #seta:not(.borda) #seta-ic { animation: seta-pula 1s ease-in-out infinite; }
 #seta-txt { font-size: 11px; background: rgba(10, 14, 30, 0.75); border: 1px solid rgba(255, 211, 107, 0.5); color: #ffe6a8; padding: 2px 7px; border-radius: 10px; white-space: nowrap; }
 @keyframes seta-pula { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+
+#novidades { text-align: left; font-size: 13px; background: rgba(255,255,255,0.05); border: 1px solid var(--borda); border-radius: 10px; padding: 6px 10px; margin: 6px 0; max-width: 360px; }
+#novidades summary { cursor: pointer; color: #ffe6a8; }
+#novidades ul { margin: 6px 0 2px; padding-left: 18px; }
+#novidades li { margin: 3px 0; opacity: 0.9; }
