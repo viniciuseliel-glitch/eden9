@@ -1,5 +1,5 @@
 // Service worker do ÉDEN-9: funciona offline depois da primeira visita.
-const CACHE = 'eden9-v28';
+const CACHE = 'eden9-v29';
 const BASE = ['./', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));

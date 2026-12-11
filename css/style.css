@@ -134,6 +134,29 @@ body.toque #acoes-contexto button:active { transform: scale(0.94); background: r
 .itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
 .item { border-radius: 10px; background: rgba(255,255,255,0.05); padding: 6px; text-align: center; font-size: 11px; border: 1px solid rgba(255,255,255,0.06); cursor: pointer; }
 .item .bola { width: 20px; height: 20px; border-radius: 6px; margin: 0 auto 3px; box-shadow: 0 0 8px currentColor; }
+/* ícones desenhados dos itens (js/icones.js) */
+.iit { width: 30px; height: 30px; display: block; margin: 0 auto 3px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); flex: none; }
+.cartao .ic .iit { width: 30px; height: 30px; margin: 0; }
+.cartao .ic.grande { width: 48px; height: 48px; font-size: 26px; border-radius: 12px; background: radial-gradient(circle at 35% 30%, rgba(95,243,255,0.14), rgba(0,0,0,0.35)); }
+.cartao .ic.grande .iit { width: 36px; height: 36px; }
+.custo .iit, .iit.mini { width: 16px; height: 16px; display: inline-block; vertical-align: -4px; margin: 0 3px 0 0; filter: none; }
+.custo span { display: inline-flex; align-items: center; gap: 1px; }
+.custo span b { margin-right: 3px; }
+.cartao.pode { border-color: rgba(95, 243, 255, 0.28); }
+.cartao.mini { padding: 5px 8px; }
+.cartao.mini .ic { width: 30px; height: 30px; font-size: 16px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.tag { font-size: 11px; background: rgba(255,255,255,0.07); border-radius: 6px; padding: 1px 6px; opacity: 0.9; }
+.tag.ger { color: #9dffb0; } .tag.usa { color: #ffd38a; }
+.abas button { position: relative; }
+.abas .pronto { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: #2fbf6a; color: #fff; font-size: 10px; font-style: normal; font-weight: 800; line-height: 16px; padding: 0 4px; box-shadow: 0 0 6px rgba(47,191,106,0.7); }
+.fluxo { display: flex !important; align-items: center; flex-wrap: wrap; gap: 2px; }
+.fluxo > span { margin: 0 3px; opacity: 0.7; }
+.botoes.vert { flex-direction: column; margin: 0; gap: 4px; }
+.botoes.vert button { padding: 5px 10px; min-height: 0; font-size: 12px; }
+.cartao button:disabled { opacity: 0.45; }
+.item.usavel { border-color: rgba(157, 255, 176, 0.35); }
+.item b { margin-top: 1px; }
 .item b { display: block; font-size: 14px; }
 .sec { margin: 12px 0 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.7; }
 .botoes { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }

@@ -1,16 +1,19 @@
 // HUD, painéis e mensagens do ÉDEN-9.
 import { BUILDINGS, BUILD_CATS, ITEMS, RECIPES, TECHS, MISSIONS, CROPS, ACHIEVEMENTS, COLONOS_TOTAL, BOTS, BOT_ATTRS, PET_ATTRS, MAX_NIVEL, botUpgradeCost, petUpgradeCost, MELHORIA, MELHORIA_TXT, melhoriaCusto, nivelDe, nivelMul } from './data.js';
 import { DIRS, buildingAt } from './sim/core.js';
+import { iconeItem } from './icones.js';
 
 const $ = (id) => document.getElementById(id);
 const ICONES = {
   capsula: '🛸', solar: '☀️', turbina: '🌀', gerador_bio: '🔥', geotermico: '🌋', bateria: '🔋', poste: '🗼',
-  oxigenador: '🫧', aquecedor: '♨️', habitat: '🏠', lampada: '💡', canteiro: '🌱', purificador: '💧',
+  oxigenador: '💨', aquecedor: '♨️', habitat: '🏠', lampada: '💡', canteiro: '🌱', purificador: '💧',
   perfuratriz: '⛏', fundicao: '🏭', montadora: '🦾', esteira: '➡️', divisor: '🔀', descarregador: '📤', armazem: '📦', laboratorio: '🔬', antena: '📡', hangar: '🛸',
 };
 const fmt = (n) => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
 const nomeItem = (k) => ITEMS[k]?.nome || k;
-const bola = (k) => `<div class="bola" style="background:${ITEMS[k]?.cor || '#888'};color:${ITEMS[k]?.cor || '#888'}"></div>`;
+const bola = (k) => iconeItem(k);
+const CAT_NOME = { bruto: 'Materiais brutos', refinado: 'Refinados', 'peça': 'Peças', comida: 'Comida', semente: 'Sementes', especial: 'Especiais' };
+const CAT_ORDEM = ['comida', 'bruto', 'refinado', 'peça', 'semente', 'especial'];
 
 export class UI {
   constructor(G, deps) {
@@ -235,39 +238,55 @@ export class UI {
     const s = this.s, p = this.me;
     return '<div class="custo">' + Object.entries(cost).map(([k, n]) => {
       const tem = this.sim.countAvailable(s, p, k);
-      return `<span class="${tem < n ? 'falta' : ''}">${n} ${nomeItem(k)} <small>(${tem})</small></span>`;
+      return `<span class="${tem < n ? 'falta' : ''}" title="${nomeItem(k)}">${iconeItem(k)}<b>${n}</b> ${nomeItem(k)} <small>${tem < n ? `tem ${tem}` : `(${tem})`}</small></span>`;
     }).join('') + '</div>';
   }
 
   pConstruir() {
-    const s = this.s;
+    const s = this.s, p = this.me;
     const aba = this.aba.construir || 'energia';
-    let html = '<div class="abas">' + BUILD_CATS.map(c => `<button data-aba="construir:${c.id}" class="${c.id === aba ? 'ativo' : ''}">${c.icone} ${c.nome}</button>`).join('') + '</div>';
-    for (const [id, d] of Object.entries(BUILDINGS)) {
-      if (d.cat !== aba || d.fixo) continue;
-      const lib = s.unlocked.includes(id);
-      const pode = lib && this.sim.canPay(s, this.me, d.cost);
-      const pw = d.power > 0 ? `<small>⚡ gera ${d.power} kW</small>` : d.power < 0 ? `<small>⚡ usa ${-d.power} kW</small>` : '';
-      html += `<div class="cartao ${lib ? '' : 'bloq'}"><div class="ic">${ICONES[id] || '■'}</div><div class="tx"><b>${d.nome}</b><small>${d.desc}</small>${pw}${lib ? this.custoHTML(d.cost) : `<small>🔒 ${d.tech ? 'Pesquisa: ' + (TECHS[d.tech]?.nome || d.tech) : 'Liberado por uma missão'}</small>`}</div>
-        ${lib ? `<button data-construir="${id}" ${pode ? '' : 'disabled'}>Colocar</button>` : ''}</div>`;
+    // quantas dá para construir agora em cada aba (bolinha verde na aba)
+    const prontas = {};
+    for (const [id, d] of Object.entries(BUILDINGS)) if (!d.fixo && s.unlocked.includes(id) && this.sim.canPay(s, p, d.cost)) prontas[d.cat] = (prontas[d.cat] || 0) + 1;
+    let html = '<div class="abas">' + BUILD_CATS.map(c => `<button data-aba="construir:${c.id}" class="${c.id === aba ? 'ativo' : ''}">${c.icone} ${c.nome}${prontas[c.id] ? `<i class="pronto">${prontas[c.id]}</i>` : ''}</button>`).join('') + '</div>';
+    const tem = {};
+    for (const b of Object.values(s.b)) tem[b.type] = (tem[b.type] || 0) + 1;
+    const lista = Object.entries(BUILDINGS).filter(([, d]) => d.cat === aba && !d.fixo);
+    const lib = lista.filter(([id]) => s.unlocked.includes(id)), bloq = lista.filter(([id]) => !s.unlocked.includes(id));
+    for (const [id, d] of lib) {
+      const pode = this.sim.canPay(s, p, d.cost);
+      const pw = d.power > 0 ? `<span class="tag ger">⚡ gera ${d.power} kW</span>` : d.power < 0 ? `<span class="tag usa">⚡ usa ${-d.power} kW</span>` : '';
+      const tam = `<span class="tag">${d.w}×${d.h}</span>`;
+      const qtd = tem[id] ? `<span class="tag">na base: ${tem[id]}</span>` : '';
+      html += `<div class="cartao constr ${pode ? 'pode' : ''}"><div class="ic grande">${ICONES[id] || '■'}</div><div class="tx"><b>${d.nome}</b><small>${d.desc}</small><div class="tags">${pw}${tam}${qtd}</div>${this.custoHTML(d.cost)}</div>
+        <button data-construir="${id}" ${pode ? '' : 'disabled'}>${pode ? 'Colocar' : 'Faltam<br>itens'}</button></div>`;
+    }
+    if (bloq.length) {
+      html += '<div class="sec">Ainda bloqueadas</div>';
+      for (const [id, d] of bloq) html += `<div class="cartao bloq mini"><div class="ic">${ICONES[id] || '■'}</div><div class="tx"><b>${d.nome}</b><small>🔒 ${d.tech ? 'Pesquisa: ' + (TECHS[d.tech]?.nome || d.tech) : 'Liberada por uma missão'}</small></div></div>`;
     }
     return ['Construir', html];
   }
 
   pFabricar() {
-    const p = this.me;
+    const p = this.me, s = this.s;
     let html = '<p style="opacity:.75;margin-top:0">Fabricar à mão é lento. Uma Montadora faz isso sozinha.</p>';
     if (p.craft.length) {
       const j = p.craft[0], rc = RECIPES[j.r];
-      html += `<div class="sec">Fabricando (${p.craft.length})</div><div>${rc?.nome}</div><div class="medidor"><i style="width:${Math.min(100, j.t / (rc.t * 1.5) * 100)}%"></i></div>`;
+      const k0 = Object.keys(rc.out)[0];
+      html += `<div class="sec">Fabricando (${p.craft.length} na fila)</div><div class="cartao"><div class="ic">${iconeItem(k0)}</div><div class="tx"><b>${rc?.nome}</b><div class="medidor"><i style="width:${Math.min(100, j.t / (rc.t * 1.5) * 100)}%"></i></div></div></div>`;
     }
     html += '<div class="sec">Receitas</div>';
     for (const [id, r] of Object.entries(RECIPES)) {
-      if (!r.mao || (r.tech && !this.s.techs.includes(r.tech))) continue;
-      const out = Object.entries(r.out).map(([k, n]) => `${n} ${nomeItem(k)}`).join(', ');
-      const pode = this.sim.canPay(this.s, p, r.in);
-      html += `<div class="cartao"><div class="ic">${bola(Object.keys(r.out)[0])}</div><div class="tx"><b>${out}</b>${this.custoHTML(r.in)}</div>
-        <div class="botoes" style="margin:0"><button data-craft="${id}:1" ${pode ? '' : 'disabled'}>×1</button><button data-craft="${id}:5" ${pode ? '' : 'disabled'}>×5</button></div></div>`;
+      if (!r.mao || (r.tech && !s.techs.includes(r.tech))) continue;
+      const k0 = Object.keys(r.out)[0];
+      const out = Object.entries(r.out).map(([k, n]) => `${n > 1 ? n + '× ' : ''}${nomeItem(k)}`).join(', ');
+      // quantas dá para fazer com o que tem
+      let max = 99;
+      for (const k in r.in) max = Math.min(max, Math.floor(this.sim.countAvailable(s, p, k) / r.in[k]));
+      const ent = Object.keys(r.in).map(k => iconeItem(k, 'mini')).join('');
+      html += `<div class="cartao receita ${max > 0 ? 'pode' : ''}"><div class="ic grande">${iconeItem(k0)}</div><div class="tx"><b>${out}</b><small class="fluxo">${ent}<span>→</span>${iconeItem(k0, 'mini')} · ⏱ ${fmt(r.t * 1.5)} s · na mochila: ${p.inv[k0] || 0}</small>${this.custoHTML(r.in)}</div>
+        <div class="botoes vert">${[1, 5, 10].map(n => `<button data-craft="${id}:${n}" ${max >= 1 ? '' : 'disabled'}>×${n}</button>`).join('')}</div></div>`;
     }
     return ['Fabricar', html];
   }
@@ -290,7 +309,13 @@ export class UI {
   pInventario() {
     const p = this.me;
     const ks = Object.keys(p.inv).filter(k => p.inv[k] > 0).sort((a, b) => (ITEMS[a]?.cat || '').localeCompare(ITEMS[b]?.cat || ''));
-    let html = ks.length ? '<div class="itens">' + ks.map(k => `<div class="item" data-item="${k}">${bola(k)}<b>${p.inv[k]}</b>${nomeItem(k)}</div>`).join('') + '</div>' : '<p>Mochila vazia.</p>';
+    let html = '';
+    if (!ks.length) html = '<p>Mochila vazia.</p>';
+    for (const cat of CAT_ORDEM) {
+      const doCat = ks.filter(k => (ITEMS[k]?.cat || 'especial') === cat);
+      if (!doCat.length) continue;
+      html += `<div class="sec">${CAT_NOME[cat]}</div><div class="itens">` + doCat.map(k => `<div class="item ${ITEMS[k]?.comida || k === 'agua' || k === 'medkit' ? 'usavel' : ''}" data-item="${k}">${bola(k)}<b>${p.inv[k]}</b>${nomeItem(k)}</div>`).join('') + '</div>';
+    }
     html = this.petHTML() + html;
     html += '<p style="opacity:.7;font-size:12px">Toque num item para comer, beber ou usar. Comida e água são consumidas sozinhas quando a barra fica baixa.</p>';
     // estoque da base
@@ -352,7 +377,7 @@ export class UI {
     const prod = this.producaoPorMinuto();
     html += `<div class="sec">Produção da base (por minuto)</div>`;
     html += prod.length
-      ? '<div class="prod">' + prod.slice(0, 12).map(([k, v]) => `<span><i style="background:${ITEMS[k]?.cor || '#ccc'}"></i>${nomeItem(k)} <b>${v >= 10 ? Math.round(v) : v.toFixed(1)}</b></span>`).join('') + '</div>'
+      ? '<div class="prod">' + prod.slice(0, 12).map(([k, v]) => `<span>${iconeItem(k, 'mini')}${nomeItem(k)} <b>${v >= 10 ? Math.round(v) : v.toFixed(1)}</b></span>`).join('') + '</div>'
       : '<div class="log-item" style="opacity:.6">Nada sendo produzido agora. Máquinas, perfuratrizes e canteiros aparecem aqui.</div>';
     html += `<div class="sec">Missões cumpridas (${Math.min(s.mission, MISSIONS.length)})</div>`;
     html += MISSIONS.slice(0, s.mission).reverse().map(m => `<div class="log-item">✔ ${m.titulo}</div>`).join('');
