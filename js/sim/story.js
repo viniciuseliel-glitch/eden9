@@ -105,6 +105,11 @@ export function storyTick(s, world) {
     if (d >= 3) { const i = (ev.manha || 0); ev.manha = i + 1; pushLog(s, 'vesta', VESTA_MANHA[i % VESTA_MANHA.length]); }
   }
   if (!escuro) ev.noite = false;
+  // canteiro parado por falta de água (o painel mostra, mas o jogador pode não abrir)
+  if (Object.values(s.b).some(b => b.type === 'canteiro' && b.crop && b.wet === false) && (!ev.semAgua || s.time - ev.semAgua > 300)) {
+    ev.semAgua = s.time;
+    pushLog(s, 'alerta', 'Um canteiro parou de crescer: falta água. Coloque Água nele (purificador + gelo) ou deixe um drone jardineiro cuidar.');
+  }
   // ajudantes
   const nb = Object.keys(s.bots || {}).length;
   if (nb >= 1 && !ev.drone1) { ev.drone1 = true; pushLog(s, 'vesta', 'Seu primeiro drone! Ele recarrega no hangar, então mantenha o hangar com energia. Toque no hangar para dar upgrades.'); }

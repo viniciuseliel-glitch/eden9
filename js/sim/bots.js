@@ -132,6 +132,10 @@ function acharRecurso(s, world, bot, hc) {
   return best;
 }
 
+// O entregador nunca deixa o estoque da base abaixo disto (sobra material para o jogador construir)
+const RESERVA = 12, RESERVA_CANTEIRO = 2;
+const reservaDe = (b) => (b.type === 'canteiro' ? RESERVA_CANTEIRO : RESERVA);
+
 function acharTarefaLogistica(s, world, bot, hc, tipos, jardim) {
   const R = botRange(bot);
   const res = reservados(s, bot);
@@ -147,15 +151,15 @@ function acharTarefaLogistica(s, world, bot, hc, tipos, jardim) {
     // abastecer
     let item = null;
     if (b.type === 'canteiro') {
-      if ((b.buf.agua || 0) < 3 && estoque(s, 'agua') > 0) item = 'agua';
+      if ((b.buf.agua || 0) < 3 && estoque(s, 'agua') > RESERVA_CANTEIRO) item = 'agua';
       else if (!b.crop && !Object.keys(b.buf).some(k => ITEMS[k]?.cultura)) {
-        item = ['sem_batata', 'sem_fruta', 'sem_alga'].find(k => estoque(s, k) > 0) || null;
+        item = ['sem_batata', 'sem_fruta', 'sem_alga'].find(k => estoque(s, k) > RESERVA_CANTEIRO) || null;
       }
-    } else {
+    } else if (!b.off) {
       let menor = Infinity;
       for (const k in ITEMS) {
         if (!accepts(s, b, k)) continue;
-        if (estoque(s, k) <= 0) continue;
+        if (estoque(s, k) <= RESERVA) continue;
         const tem = b.buf[k] || 0;
         if (tem < 4 && tem < menor) { menor = tem; item = k; }
       }
@@ -207,7 +211,8 @@ export function botsTick(s, world, dt) {
           const tarefa = acharTarefaLogistica(s, world, bot, hc, tipos, bot.tipo === 'jardineiro');
           if (tarefa) {
             if (tarefa.modo === 'abastecer') {
-              const want = Math.min(botCap(bot), tarefa.b.type === 'canteiro' && tarefa.item !== 'agua' ? 1 : 8);
+              const want = Math.min(botCap(bot), tarefa.b.type === 'canteiro' && tarefa.item !== 'agua' ? 1 : 8,
+                Math.max(0, estoque(s, tarefa.item) - reservaDe(tarefa.b)));
               const got = retirar(s, tarefa.item, want);
               if (got) invAdd(bot.carga, tarefa.item, got);
             }
